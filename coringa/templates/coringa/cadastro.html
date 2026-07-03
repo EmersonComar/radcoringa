@@ -3,6 +3,11 @@
 
 {% block content %}
 <div class="container pb-5">
+    {% if rate_limit_error %}
+    <div class="alert alert-danger mb-4" role="alert">
+        <strong>⚠️ {{ rate_limit_error }}</strong>
+    </div>
+    {% endif %}
     <form method="post" action="">
         {% csrf_token %}
         

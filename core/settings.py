@@ -23,12 +23,14 @@ load_dotenv(BASE_DIR / '.env')
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-u&064p#+ka&8q#lalp33r!svx)do3)^vtwr@+oe1#h*gdg)$mq')
+# Em produção, SECRET_KEY deve estar definida no .env — sem fallback intencional.
+SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['*']
+# Em produção: defina o domínio exato. Ex: ALLOWED_HOSTS=radcoringa.seudominio.com
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
 
 
 # Application definition
@@ -131,9 +133,24 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Authentication Configuration
-LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "home"
-LOGOUT_REDIRECT_URL = "login"
+# -------------------------------------------------------
+# Configurações para execução atrás de Caddy + Cloudflare
+# -------------------------------------------------------
+
+# Informa ao Django que está atrás de um proxy HTTPS
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Usa o host repassado pelo proxy
+USE_X_FORWARDED_HOST = True
+
+# Domínios confiáveis para requests CSRF (defina via env em produção)
+# Ex: CSRF_TRUSTED_ORIGINS=https://radcoringa.seudominio.com
+_csrf_origins = os.getenv('CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(',') if o.strip()]
+
+# IP do servidor RADIUS exibido nos detalhes do cliente
+RADIUS_SERVER_IP = os.getenv('RADIUS_SERVER_IP', '127.0.0.1')
+
 

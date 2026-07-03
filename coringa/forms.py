@@ -18,6 +18,16 @@ class ClienteForm(forms.ModelForm):
             'pool_block': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: 192.168.100.0/24'}),
         }
 
+    def clean_data_expiracao(self):
+        from django.utils import timezone
+        data = self.cleaned_data.get('data_expiracao')
+        if data:
+            if data <= timezone.now():
+                raise forms.ValidationError('A data de expiração deve ser uma data futura.')
+            if data > timezone.now() + timezone.timedelta(days=30):
+                raise forms.ValidationError('A expiração máxima permitida é de 30 dias a partir de hoje.')
+        return data
+
     def clean(self):
         cleaned_data = super().clean()
         habilitar_pool = cleaned_data.get('habilitar_pool')

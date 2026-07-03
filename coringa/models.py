@@ -1,5 +1,6 @@
 import string
 import secrets
+import uuid
 from django.db import models
 from ipaddress import IPv4Network
 from django.contrib.auth import get_user_model
@@ -13,9 +14,9 @@ def gerar_secret(tamanho=16):
 def validar_ip(valor):
     try:
         net = IPv4Network(valor, strict=False)
-        if net.prefixlen < 16:
+        if net.prefixlen < 24:
             raise ValidationError(
-                _('Não é permitido cadastrar blocos de IP maiores que /16')
+                _('Para uso público, o tamanho máximo de pool permitido é /24 (ex: 192.168.100.0/24)')
             )
     except (ValueError, TypeError):
         raise ValidationError(
@@ -52,9 +53,18 @@ class Cliente(models.Model):
 
     responsavel_cadastro = models.ForeignKey(
         User,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         verbose_name="Cadastrado por",
-        editable=False
+        editable=False,
+        null=True,
+        blank=True
+    )
+
+    management_token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        verbose_name="Token de gerenciamento"
     )
 
     data_cadastro = models.DateTimeField(

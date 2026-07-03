@@ -1,0 +1,100 @@
+{% extends 'coringa/base.html' %}
+{% block title %}Gerenciar — {{ cliente.nome }}{% endblock %}
+
+{% block content %}
+
+{# ─── Aviso de token (primeira visita após cadastro) ─── #}
+<div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm" role="alert">
+    <div class="d-flex align-items-start gap-3">
+        <span class="fs-3">🔑</span>
+        <div>
+            <strong>Salve este link de gerenciamento!</strong><br>
+            Este é o <strong>único acesso</strong> para editar ou desativar o cadastro de
+            <strong>{{ cliente.nome }}</strong>. Ele não será exibido novamente.
+            <div class="mt-2">
+                <code class="user-select-all text-break">{{ request.build_absolute_uri }}</code>
+            </div>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Informações do Cadastro</h5>
+                <span class="badge bg-{% if cliente.status == 'ativo' %}success{% elif cliente.status == 'inativo' %}danger{% else %}warning{% endif %}">
+                    {{ cliente.status }}
+                </span>
+            </div>
+            <div class="card-body">
+                <p><strong>Nome:</strong> {{ cliente.nome }}</p>
+                <p><strong>Data de Expiração:</strong> {{ cliente.data_expiracao }}</p>
+                {% if radius_server_ip %}
+                <hr>
+                <p class="mb-1"><strong>Servidor RADIUS:</strong> <code>{{ radius_server_ip }}</code></p>
+                <p class="mb-1"><strong>Porta autenticação:</strong> <code>1812/tcp</code></p>
+                <p class="mb-1"><strong>Porta contabilidade:</strong> <code>1813/tcp</code></p>
+                <hr>
+                {% endif %}
+                <p><strong>Secret:</strong> <code class="user-select-all">{{ cliente.secret }}</code></p>
+                <p class="mb-0"><strong>Observação:</strong> {{ cliente.observacao|default:"—" }}</p>
+            </div>
+        </div>
+
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">IPs Associados</h5>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for ip in ips %}
+                    <li class="list-group-item"><code>{{ ip.endereco_ip }}</code></li>
+                    {% empty %}
+                    <li class="list-group-item text-muted text-center">Nenhum IP associado</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Ações</h5>
+            </div>
+            <div class="card-body d-flex flex-column flex-sm-row gap-3">
+                <a href="{% url 'gerenciar_editar' token=token %}"
+                   class="btn btn-warning flex-fill">
+                    ✏️ Editar cadastro
+                </a>
+
+                {% if cliente.status == 'ativo' %}
+                <form method="post" action="{% url 'gerenciar_desativar' token=token %}"
+                      onsubmit="return confirm('Tem certeza que deseja desativar {{ cliente.nome }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger w-100">⛔ Desativar</button>
+                </form>
+                {% else %}
+                <span class="btn btn-secondary disabled flex-fill">Cliente inativo/expirado</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-dark">
+                <h5 class="mb-0">🔗 Link público de visualização</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    Compartilhe este link para visualização somente leitura (sem botões de edição):
+                </p>
+                <code class="user-select-all text-break">
+                    {% url 'detalhes' cliente.pk %}
+                </code>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

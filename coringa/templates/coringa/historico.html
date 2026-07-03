@@ -32,9 +32,6 @@
                         <td class="text-center">
                             <div class="d-flex justify-content-center gap-2">
                                 <a href="{% url 'historico_detalhes' cliente.id %}" class="btn btn-info btn-sm text-white">Detalhes</a>
-                                {% if cliente.status == 'inativo' or cliente.status == 'desativado' %}
-                                <a href="{% url 'ativar' cliente.id %}" class="btn btn-success btn-sm">Ativar</a>
-                                {% endif %}
                             </div>
                         </td>
                     </tr>
@@ -72,9 +69,6 @@
                 </p>
                 <div class="d-flex gap-2">
                     <a href="{% url 'historico_detalhes' cliente.id %}" class="btn btn-info btn-sm text-white flex-fill">Detalhes</a>
-                    {% if cliente.status == 'inativo' or cliente.status == 'desativado' %}
-                    <a href="{% url 'ativar' cliente.id %}" class="btn btn-success btn-sm flex-fill">Ativar</a>
-                    {% endif %}
                 </div>
             </div>
         </div>

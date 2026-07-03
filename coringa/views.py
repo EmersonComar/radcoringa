@@ -1,19 +1,43 @@
 import os
 import csv
+from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponse
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
-from django.contrib.auth import views as auth_views
+from django.views.decorators.http import require_POST
 from django.core.cache import cache
 
 from .forms import ClienteForm, IPFormSet
 from coringa.models import Cliente, ClienteIP, Radpostauth, Radacct, Radippool
 from django.db import models as django_models
 
-@login_required
+
+RATE_LIMIT_CADASTRO = 5   # máximo de cadastros
+RATE_LIMIT_WINDOW = 3600  # por 1 hora (segundos)
+
+
+def _get_client_ip(request):
+    """Retorna o IP real do visitante, respeitando o header da Cloudflare."""
+    cf_ip = request.headers.get('CF-Connecting-IP')
+    if cf_ip:
+        return cf_ip
+    x_forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded:
+        return x_forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
+def _is_rate_limited(ip):
+    """Retorna True se o IP excedeu o limite de cadastros."""
+    key = f'cadastro_rate_{ip}'
+    count = cache.get(key, 0)
+    if count >= RATE_LIMIT_CADASTRO:
+        return True
+    cache.set(key, count + 1, timeout=RATE_LIMIT_WINDOW)
+    return False
+
 def Home(request):
     from django.utils import timezone
     expired_clientes = Cliente.objects.filter(status='ativo', data_expiracao__lte=timezone.now())
@@ -40,28 +64,78 @@ def Home(request):
 
     return render(request, 'coringa/home.html', context)
 
-@login_required
 def Cadastro(request):
     if request.method == 'POST':
+        ip = _get_client_ip(request)
+        if _is_rate_limited(ip):
+            return render(request, 'coringa/cadastro.html', {
+                'cadastro': ClienteForm(),
+                'ips': IPFormSet(),
+                'rate_limit_error': 'Limite de cadastros atingido. Tente novamente em 1 hora.'
+            }, status=429)
+
         form = ClienteForm(request.POST)
         formset = IPFormSet(request.POST)
         if form.is_valid() and formset.is_valid():
             cliente = form.save(commit=False)
-            cliente.responsavel_cadastro = request.user
+            if request.user.is_authenticated:
+                cliente.responsavel_cadastro = request.user
             cliente.save()
             formset.instance = cliente
             formset.save()
-            return redirect('home')
+            return redirect('gerenciar', token=cliente.management_token)
     else:
         form = ClienteForm()
         formset = IPFormSet()
-    
+
     return render(request, 'coringa/cadastro.html', {
         'cadastro': form,
         'ips': formset
     })
 
-@login_required
+
+def Gerenciar(request, token):
+    """Hub de gerenciamento do cliente via token secreto."""
+    cliente = get_object_or_404(Cliente, management_token=token)
+    ips = ClienteIP.objects.filter(cliente=cliente)
+    context = {
+        'cliente': cliente,
+        'ips': ips,
+        'token': token,
+        'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
+    }
+    return render(request, 'coringa/gerenciar.html', context)
+
+
+def GerenciarEditar(request, token):
+    """Edita o cliente somente mediante token válido."""
+    cliente = get_object_or_404(Cliente, management_token=token)
+    if request.method == 'POST':
+        form = ClienteForm(request.POST, instance=cliente)
+        formset = IPFormSet(request.POST, instance=cliente)
+        if form.is_valid() and formset.is_valid():
+            form.save()
+            formset.save()
+            return redirect('gerenciar', token=token)
+    else:
+        form = ClienteForm(instance=cliente)
+        formset = IPFormSet(instance=cliente)
+    return render(request, 'coringa/cadastro.html', {
+        'cliente': cliente,
+        'cadastro': form,
+        'ips': formset,
+        'token': token,
+    })
+
+
+@require_POST
+def GerenciarDesativar(request, token):
+    """Desativa o cliente somente mediante token válido."""
+    cliente = get_object_or_404(Cliente, management_token=token)
+    cliente.status = 'inativo'
+    cliente.save()
+    return redirect('gerenciar', token=token)
+
 def Editar(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     
@@ -82,14 +156,12 @@ def Editar(request, pk):
         'ips': formset,
     })
 
-@login_required
 def Desativar(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     cliente.status = 'inativo'
     cliente.save()
     return redirect('home')
 
-@login_required
 def Detalhes(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     ips = ClienteIP.objects.filter(cliente=cliente)
@@ -135,11 +207,11 @@ def Detalhes(request, pk):
         'cliente': cliente,
         'ips': ips,
         'logs': logs,
-        'pool_data': pool_data
+        'pool_data': pool_data,
+        'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
     }
     return render(request, 'coringa/detalhes.html', context)
 
-@login_required
 def Historico(request):
     from django.utils import timezone
     expired_clientes = Cliente.objects.filter(status='ativo', data_expiracao__lte=timezone.now())
@@ -164,7 +236,6 @@ def Historico(request):
     }
     return render(request, 'coringa/historico.html', context)
 
-@login_required
 def HistoricoDetalhes(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     ips = ClienteIP.objects.filter(cliente=cliente)
@@ -214,7 +285,6 @@ def HistoricoDetalhes(request, pk):
     }
     return render(request, 'coringa/historico_detalhes.html', context)
 
-@login_required
 def Ativar(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     cliente.status = 'ativo'
@@ -412,7 +482,6 @@ def obter_stats_pools():
         pool_stats[c.nome] = f" (Pool: {free_ips}/{total_ips} livres)"
     return pool_stats
 
-@login_required
 def LogsAAA(request):
     cliente_id = request.GET.get('cliente')
     data_inicio = request.GET.get('data_inicio')
@@ -513,33 +582,3 @@ def LogsAAA(request):
     
     return render(request, 'coringa/logs.html', context)
 
-
-class CoringaLoginView(auth_views.LoginView):
-    template_name = 'coringa/login.html'
-    
-    def dispatch(self, request, *args, **kwargs):
-        if request.method == 'POST':
-            ip = request.META.get('REMOTE_ADDR')
-            cache_key = f"login_attempts_{ip}"
-            attempts = cache.get(cache_key, 0)
-            
-            if attempts >= 5:
-                return render(request, self.template_name, {
-                    'form': self.get_form(),
-                    'error_message': 'Muitas tentativas de login. Por favor, aguarde 1 minuto.'
-                }, status=429)
-                
-        return super().dispatch(request, *args, **kwargs)
-        
-    def form_invalid(self, form):
-        ip = self.request.META.get('REMOTE_ADDR')
-        cache_key = f"login_attempts_{ip}"
-        attempts = cache.get(cache_key, 0)
-        cache.set(cache_key, attempts + 1, timeout=60)
-        return super().form_invalid(form)
-        
-    def form_valid(self, form):
-        ip = self.request.META.get('REMOTE_ADDR')
-        cache_key = f"login_attempts_{ip}"
-        cache.delete(cache_key)
-        return super().form_valid(form)

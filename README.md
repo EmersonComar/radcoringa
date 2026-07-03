@@ -1,6 +1,12 @@
 # RADCoringa - Sistema de Gestão de Autenticação Radius
 
-Sistema web para gerenciamento de clientes e autenticação RADIUS, automatizando o cadastro de usuários e autenticação com RADIUS (RAdm). 
+Sistema web para gerenciamento de clientes e autenticação RADIUS, automatizando o cadastro de usuários e autenticação com RADIUS (RAdm).
+
+## Documentação Completa do Projeto
+
+A documentação técnica detalhada do projeto — abrangendo a modelagem de banco de dados (MER/DER), o histórico de sprints, a análise detalhada dos requisitos do backlog, a justificativa e inovação de engenharia (como a conversão de RADIUS para TCP para uso de proxies SOCKS5) e os detalhes de deploy na Oracle Cloud com Cloudflare — está disponível no arquivo:
+*   [DOCUMENTACAO.md](DOCUMENTACAO.md)
+ 
 
 ##  Instalação e Execução com Docker
 
