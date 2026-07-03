@@ -162,8 +162,9 @@ def Desativar(request, pk):
     cliente.save()
     return redirect('home')
 
-def Detalhes(request, pk):
-    cliente = get_object_or_404(Cliente, pk=pk)
+def GerenciarDetalhes(request, token):
+    """Exibe detalhes do cliente somente mediante token válido (UUID único)."""
+    cliente = get_object_or_404(Cliente, management_token=token)
     ips = ClienteIP.objects.filter(cliente=cliente)
     
     # Busca logs baseados nas strings de IP salvas
@@ -208,6 +209,7 @@ def Detalhes(request, pk):
         'ips': ips,
         'logs': logs,
         'pool_data': pool_data,
+        'token': token,
         'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
     }
     return render(request, 'coringa/detalhes.html', context)
@@ -236,8 +238,9 @@ def Historico(request):
     }
     return render(request, 'coringa/historico.html', context)
 
-def HistoricoDetalhes(request, pk):
-    cliente = get_object_or_404(Cliente, pk=pk)
+def HistoricoDetalhes(request, token):
+    """Exibe detalhes do histórico do cliente somente mediante token válido (UUID único)."""
+    cliente = get_object_or_404(Cliente, management_token=token)
     ips = ClienteIP.objects.filter(cliente=cliente)
     
     # Busca logs baseados nas strings de IP salvas
@@ -281,7 +284,8 @@ def HistoricoDetalhes(request, pk):
         'cliente': cliente,
         'ips': ips,
         'logs': logs,
-        'pool_data': pool_data
+        'pool_data': pool_data,
+        'token': token,
     }
     return render(request, 'coringa/historico_detalhes.html', context)
 
@@ -483,7 +487,7 @@ def obter_stats_pools():
     return pool_stats
 
 def LogsAAA(request):
-    cliente_id = request.GET.get('cliente')
+    uuid_param = request.GET.get('uuid', '').strip()
     data_inicio = request.GET.get('data_inicio')
     data_fim = request.GET.get('data_fim')
     status_reply = request.GET.get('status')
@@ -491,13 +495,21 @@ def LogsAAA(request):
     log_type = request.GET.get('log_type', 'ambos')
     
     clean_ips = None
-    if cliente_id:
+    cliente_filtrado = None
+    uuid_invalido = False
+
+    if uuid_param:
+        import uuid as uuid_lib
         try:
-            cliente = Cliente.objects.get(pk=cliente_id)
-            client_ips = list(cliente.Lista_ips.values_list('endereco_ip', flat=True))
-            clean_ips = [ip.split('/')[0] for ip in client_ips]
-        except Cliente.DoesNotExist:
-            pass
+            uuid_obj = uuid_lib.UUID(uuid_param)
+            try:
+                cliente_filtrado = Cliente.objects.get(management_token=uuid_obj)
+                client_ips = list(cliente_filtrado.Lista_ips.values_list('endereco_ip', flat=True))
+                clean_ips = [ip.split('/')[0] for ip in client_ips]
+            except Cliente.DoesNotExist:
+                uuid_invalido = True
+        except ValueError:
+            uuid_invalido = True
             
     dt_start = None
     if data_inicio:
@@ -511,32 +523,28 @@ def LogsAAA(request):
         if dt_end and timezone.is_naive(dt_end):
             dt_end = timezone.make_aware(dt_end, timezone.get_current_timezone())
             
-    # Obter logs unificados
-    limit = 5000 if request.GET.get('export') == 'csv' else 2000
-    todos_logs = obter_logs_unificados(
-        clean_ips=clean_ips,
-        dt_start=dt_start,
-        dt_end=dt_end,
-        status_reply=status_reply,
-        username=username,
-        log_type=log_type,
-        limit=limit
-    )
+    # Se nenhum UUID foi informado ou UUID inválido, não retorna logs
+    todos_logs = []
+    if clean_ips is not None:
+        limit = 5000 if request.GET.get('export') == 'csv' else 2000
+        todos_logs = obter_logs_unificados(
+            clean_ips=clean_ips,
+            dt_start=dt_start,
+            dt_end=dt_end,
+            status_reply=status_reply,
+            username=username,
+            log_type=log_type,
+            limit=limit
+        )
     
-    # Preencher nome do cliente
-    all_clients = Cliente.objects.all().prefetch_related('Lista_ips')
-    ip_to_client_name = {}
-    for c in all_clients:
-        for ip_obj in c.Lista_ips.all():
-            ip_to_client_name[ip_obj.endereco_ip.split('/')[0]] = c.nome
-            
-    pool_stats = obter_stats_pools()
-    for log in todos_logs:
-        client_name = ip_to_client_name.get(log['nas_ip'], 'Desconhecido')
-        pool_info = pool_stats.get(client_name, '')
-        log['cliente_nome'] = f"{client_name}{pool_info}"
+    # Preencher nome do cliente nos logs
+    if todos_logs:
+        pool_stats = obter_stats_pools()
+        for log in todos_logs:
+            pool_info = pool_stats.get(cliente_filtrado.nome, '') if cliente_filtrado else ''
+            log['cliente_nome'] = f"{cliente_filtrado.nome}{pool_info}" if cliente_filtrado else 'Desconhecido'
         
-    if request.GET.get('export') == 'csv':
+    if request.GET.get('export') == 'csv' and todos_logs:
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="logs_aaa_{timezone.now().strftime("%Y%m%d_%H%M%S")}.csv"'
         
@@ -566,18 +574,17 @@ def LogsAAA(request):
     except EmptyPage:
         logs = paginator.page(paginator.num_pages)
         
-    clientes = Cliente.objects.all().order_by('nome')
-    
     context = {
         'user': str(request.user),
         'logs': logs,
-        'clientes': clientes,
-        'filtered_cliente': int(cliente_id) if cliente_id and cliente_id.isdigit() else None,
+        'filtered_uuid': uuid_param,
         'filtered_data_inicio': data_inicio,
         'filtered_data_fim': data_fim,
         'filtered_status': status_reply,
         'filtered_username': username,
         'filtered_log_type': log_type,
+        'uuid_invalido': uuid_invalido,
+        'cliente_filtrado': cliente_filtrado,
     }
     
     return render(request, 'coringa/logs.html', context)

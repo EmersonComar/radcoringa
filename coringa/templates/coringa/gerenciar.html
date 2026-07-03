@@ -84,14 +84,14 @@
 
         <div class="card shadow-sm">
             <div class="card-header bg-info text-dark">
-                <h5 class="mb-0">🔗 Link público de visualização</h5>
+                <h5 class="mb-0">🔗 Link de visualização de detalhes</h5>
             </div>
             <div class="card-body">
                 <p class="text-muted small mb-2">
-                    Compartilhe este link para visualização somente leitura (sem botões de edição):
+                    Este link permite visualizar os detalhes e logs do seu concentrador. Compartilhe apenas com pessoas de confiança:
                 </p>
                 <code class="user-select-all text-break">
-                    {% url 'detalhes' cliente.pk %}
+                    {% url 'gerenciar_detalhes' token %}
                 </code>
             </div>
         </div>

@@ -17,9 +17,7 @@
                     <tr>
                         <th>Nome</th>
                         <th>Data expiração</th>
-                        <th>Resposável cadastro</th>
                         <th>Status</th>
-                        <th class="text-center">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -27,7 +25,6 @@
                     <tr>
                         <td class="text-break">{{ cliente.nome }}</td>
                         <td>{{ cliente.data_expiracao }}</td>
-                        <td>{{ cliente.responsavel_cadastro }}</td>
                         <td><span class="badge 
                             {% if cliente.status == 'ativo' %}
                                 bg-success
@@ -36,12 +33,9 @@
                             {% else %}
                                 bg-warning
                             {% endif %}">{{ cliente.status }}</span></td>
-                        <td class="text-center">
-                            <a href="detalhes/{{cliente.id }}" class="btn btn-primary btn-sm" aria-current="page">Detalhes</a>
-                        </td>
                         {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">Nenhum cliente ativo no momento.</td>
+                        <td colspan="3" class="text-center text-muted py-4">Nenhum cliente ativo no momento.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -61,12 +55,6 @@
                 <p class="card-text mb-1 small text-muted">
                     <strong>Expiração:</strong> {{ cliente.data_expiracao }}
                 </p>
-                <p class="card-text mb-3 small text-muted">
-                    <strong>Responsável:</strong> {{ cliente.responsavel_cadastro }}
-                </p>
-                <div class="d-flex gap-2">
-                    <a href="detalhes/{{ cliente.id }}" class="btn btn-primary btn-sm flex-fill" aria-current="page">Detalhes</a>
-                </div>
             </div>
         </div>
         {% empty %}

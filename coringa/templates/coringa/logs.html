@@ -7,9 +7,11 @@
         <h2 class="h4">Histórico de Logs AAA</h2>
     </div>
     <div class="col-md-6 text-md-end">
-        <a href="?export=csv{% if filtered_cliente %}&cliente={{ filtered_cliente }}{% endif %}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}" class="btn btn-success btn-sm">
+        {% if cliente_filtrado %}
+        <a href="?export=csv&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}" class="btn btn-success btn-sm">
             Exportar CSV
         </a>
+        {% endif %}
     </div>
 </div>
 
@@ -20,14 +22,17 @@
     </div>
     <div class="card-body">
         <form method="GET" action="" class="row g-3">
-            <div class="col-md-2">
-                <label for="cliente" class="form-label small fw-bold">Provedor (ISP)</label>
-                <select name="cliente" id="cliente" class="form-select form-select-sm">
-                    <option value="">-- Todos --</option>
-                    {% for c in clientes %}
-                    <option value="{{ c.id }}" {% if filtered_cliente == c.id %}selected{% endif %}>{{ c.nome }}</option>
-                    {% endfor %}
-                </select>
+            <div class="col-md-4">
+                <label for="uuid" class="form-label small fw-bold">UUID do Link de Gerenciamento</label>
+                <input type="text" name="uuid" id="uuid" class="form-control form-control-sm {% if uuid_invalido %}is-invalid{% elif cliente_filtrado %}is-valid{% endif %}" placeholder="Cole aqui o UUID do seu link (ex: gerenciar/<uuid>/)"
+                    value="{{ filtered_uuid|default:'' }}">
+                {% if uuid_invalido %}
+                <div class="invalid-feedback">UUID inválido ou não encontrado. Verifique o link de gerenciamento.</div>
+                {% elif cliente_filtrado %}
+                <div class="valid-feedback">Provedor identificado: <strong>{{ cliente_filtrado.nome }}</strong></div>
+                {% else %}
+                <div class="form-text text-muted">Insira o UUID do link de gerenciamento para visualizar os logs do seu provedor.</div>
+                {% endif %}
             </div>
 
             <div class="col-md-2">
@@ -134,7 +139,7 @@
             <ul class="pagination mb-2 mt-2">
                 {% if logs.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ logs.previous_page_number }}{% if filtered_cliente %}&cliente={{ filtered_cliente }}{% endif %}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Anterior</a>
+                    <a class="page-link" href="?page={{ logs.previous_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Anterior</a>
                 </li>
                 {% else %}
                 <li class="page-item disabled">
@@ -148,15 +153,13 @@
                         <span class="page-link">{{ i }}</span>
                     </li>
                     {% else %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ i }}{% if filtered_cliente %}&cliente={{ filtered_cliente }}{% endif %}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">{{ i }}</a>
-                    </li>
+                    <li class="page-item"><a class="page-link" href="?page={{ i }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">{{ i }}</a></li>
                     {% endif %}
                 {% endfor %}
 
                 {% if logs.has_next %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ logs.next_page_number }}{% if filtered_cliente %}&cliente={{ filtered_cliente }}{% endif %}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Próxima</a>
+                    <a class="page-link" href="?page={{ logs.next_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Próxima</a>
                 </li>
                 {% else %}
                 <li class="page-item disabled">

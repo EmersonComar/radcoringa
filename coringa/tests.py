@@ -220,32 +220,36 @@ class HomeViewTest(TestCase):
         self.assertIn("Ativo", nomes)
         self.assertNotIn("Inativo", nomes)
 
-    def test_home_sem_botoes_editar_desativar(self):
-        """Página pública não deve conter links de edição/desativação por pk."""
+    def test_home_sem_links_de_acao(self):
+        """Página pública não deve conter nenhum link de edição, desativação ou detalhes."""
         make_cliente()
         response = self.client.get(reverse("home"))
         self.assertNotContains(response, "/editar/")
         self.assertNotContains(response, "/desativar/")
+        self.assertNotContains(response, "gerenciar_detalhes")
+        self.assertNotContains(response, "Detalhes")
 
 
 class DetalhesViewTest(TestCase):
-    """Testa a view pública de detalhes."""
+    """Testa a view de detalhes protegida por management_token (UUID)."""
 
     def setUp(self):
         self.cliente = make_cliente()
         make_ip(self.cliente)
+        self.url = reverse("gerenciar_detalhes", kwargs={"token": self.cliente.management_token})
 
-    def test_detalhes_retorna_200(self):
-        response = self.client.get(reverse("detalhes", args=[self.cliente.pk]))
+    def test_detalhes_retorna_200_com_token_valido(self):
+        response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
 
-    def test_detalhes_404_para_pk_inexistente(self):
-        response = self.client.get(reverse("detalhes", args=[99999]))
+    def test_detalhes_404_para_token_inexistente(self):
+        url = reverse("gerenciar_detalhes", kwargs={"token": uuid.uuid4()})
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 404)
 
     def test_detalhes_nao_contem_botoes_gerenciamento(self):
-        """Tela pública não deve expor links de edição."""
-        response = self.client.get(reverse("detalhes", args=[self.cliente.pk]))
+        """Tela de detalhes não deve expor links de edição/desativação."""
+        response = self.client.get(self.url)
         self.assertNotContains(response, "gerenciar_editar")
         self.assertNotContains(response, "gerenciar_desativar")
 
