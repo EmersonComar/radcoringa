@@ -1,21 +1,26 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/">Coringa</a>
+<header class="md-top-app-bar">
+    <div class="md-top-app-bar__row">
+        <a class="md-top-app-bar__brand" href="/">RADCoringa</a>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
-            <span class="navbar-toggler-icon"></span>
+        <button type="button" class="md-icon-button md-top-app-bar__menu-btn"
+                data-md-nav-toggle aria-expanded="false" aria-controls="md-top-app-bar-nav"
+                aria-label="Abrir menu">
+            <span class="material-symbols-outlined">menu</span>
         </button>
 
-        <div class="collapse navbar-collapse" id="navContent">
-            <div class="d-flex flex-column flex-lg-row ms-auto gap-2 align-items-stretch align-items-lg-center mt-3 mt-lg-0">
-                
-                <a href="/" class="btn btn-outline-light btn-sm">Início</a>
-                <a href="/cadastro" class="btn btn-primary btn-sm text-nowrap">Cadastrar novo</a>
-                <a href="{% url 'historico' %}" class="btn btn-outline-light btn-sm">Histórico</a>
-                <a href="{% url 'logs_aaa' %}" class="btn btn-outline-light btn-sm">Logs autenticação</a>
-                
-                
-            </div>
-        </div>
+        <nav class="md-top-app-bar__nav" id="md-top-app-bar-nav">
+            <a href="/" class="md-button md-button--text md-button--on-dark">
+                <span class="material-symbols-outlined">home</span> Início
+            </a>
+            <a href="{% url 'historico' %}" class="md-button md-button--text md-button--on-dark">
+                <span class="material-symbols-outlined">history</span> Histórico
+            </a>
+            <a href="{% url 'logs_aaa' %}" class="md-button md-button--text md-button--on-dark">
+                <span class="material-symbols-outlined">fact_check</span> Logs autenticação
+            </a>
+            <a href="/cadastro" class="md-button md-button--surface">
+                <span class="material-symbols-outlined">add</span> Cadastrar novo
+            </a>
+        </nav>
     </div>
-</nav>
+</header>

@@ -1,0 +1,454 @@
+/* ---------- Top app bar ---------- */
+.md-top-app-bar {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.md-top-app-bar__row {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+}
+.md-top-app-bar__brand {
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--md-sys-color-on-primary);
+  margin-right: auto;
+}
+.md-icon-button.md-top-app-bar__menu-btn {
+  display: none;
+  color: var(--md-sys-color-on-primary);
+}
+.md-top-app-bar__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+@media (max-width: 767px) {
+  .md-icon-button.md-top-app-bar__menu-btn { display: inline-flex; }
+  .md-top-app-bar__nav {
+    display: none;
+    position: absolute;
+    inset: 56px 0 auto 0;
+    flex-direction: column;
+    align-items: stretch;
+    background: var(--md-sys-color-primary);
+    padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
+    box-shadow: var(--md-sys-elevation-2);
+    z-index: 20;
+  }
+  .md-top-app-bar__nav.is-open { display: flex; }
+  .md-top-app-bar { position: relative; }
+}
+
+/* ---------- Botões ---------- */
+.md-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-2);
+  height: 40px;
+  padding: 0 var(--md-sys-spacing-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  border: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.md-button:disabled,
+.md-button.is-disabled {
+  cursor: default;
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.md-button--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.md-button--filled:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 92%, var(--md-sys-color-on-primary) 8%);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.md-button--filled.md-button--error {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+.md-button--filled.md-button--error:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 92%, var(--md-sys-color-on-error) 8%);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.md-button--filled.md-button--success {
+  background: var(--md-sys-color-success);
+  color: var(--md-sys-color-on-success);
+}
+.md-button--filled.md-button--success:hover {
+  background: color-mix(in srgb, var(--md-sys-color-success) 92%, var(--md-sys-color-on-success) 8%);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Filled tonal button — spec MD3 usa a secondary container. */
+.md-button--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.md-button--tonal:hover {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 92%, var(--md-sys-color-on-secondary-container) 8%);
+}
+
+/* Botão "surface" — para uma ação em destaque sobre uma barra colorida
+   (ex.: CTA na top app bar), sem repetir a cor de fundo da barra. */
+.md-button--surface {
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-primary);
+}
+.md-button--surface:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, var(--md-sys-color-primary) 8%);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.md-button--outlined {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  border: 1px solid var(--md-sys-color-outline);
+}
+.md-button--outlined:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+.md-button--outlined.md-button--on-dark {
+  color: var(--md-sys-color-on-primary);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-primary) 60%, transparent);
+}
+.md-button--outlined.md-button--on-dark:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 8%, transparent);
+}
+
+.md-button--text {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  padding: 0 var(--md-sys-spacing-3);
+}
+.md-button--text:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+.md-button--text.md-button--on-dark {
+  color: var(--md-sys-color-on-primary);
+}
+.md-button--text.md-button--on-dark:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 8%, transparent);
+}
+
+.md-button--full { width: 100%; }
+
+/* Botão de ícone (circular) */
+.md-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.md-icon-button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+/* ---------- Cards ---------- */
+.md-card {
+  border-radius: var(--md-sys-shape-corner-medium);
+  overflow: hidden;
+}
+.md-card--elevated {
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.md-card--outlined {
+  background: var(--md-sys-color-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.md-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-3);
+  padding: var(--md-sys-spacing-4);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+.md-card__header--primary   { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.md-card__header--secondary { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.md-card__header--tertiary  { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.md-card__header h1, .md-card__header h2, .md-card__header h3,
+.md-card__header h4, .md-card__header h5 { margin: 0; }
+.md-card__body { padding: var(--md-sys-spacing-4); }
+.md-card__body--flush { padding: 0; }
+.md-card__footer {
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ---------- Chips de status ---------- */
+.md-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-1);
+  padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.md-chip--success { background: var(--md-sys-color-success-container); color: var(--md-sys-color-on-success-container); }
+.md-chip--error    { background: var(--md-sys-color-error-container);   color: var(--md-sys-color-on-error-container); }
+.md-chip--warning  { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.md-chip--neutral  { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.md-chip--primary  { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+
+/* ---------- Banner (substitui alert) ---------- */
+.md-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-3);
+  padding: var(--md-sys-spacing-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.md-banner--warning { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.md-banner--error    { background: var(--md-sys-color-error-container);   color: var(--md-sys-color-on-error-container); }
+.md-banner__icon { flex-shrink: 0; }
+.md-banner__body { flex: 1 1 auto; }
+.md-banner__close { flex-shrink: 0; color: inherit; }
+.md-banner.is-dismissed { display: none; }
+
+/* ---------- Tabela ---------- */
+.md-table-wrapper { overflow-x: auto; }
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.md-table th {
+  text-align: left;
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+.md-table td {
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+}
+.md-table tbody tr:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 4%, transparent);
+}
+.md-table tbody tr:last-child td { border-bottom: none; }
+
+/* ---------- Lista ---------- */
+.md-list { list-style: none; margin: 0; padding: 0; }
+.md-list__item {
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.md-list__item:last-child { border-bottom: none; }
+.md-list__item--muted { color: var(--md-sys-color-on-surface-variant); text-align: center; }
+
+/* ---------- Paginação ---------- */
+.md-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.md-pagination__link,
+.md-pagination__ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--md-sys-spacing-2);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+}
+.md-pagination__link:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+  text-decoration: none;
+}
+.md-pagination__link.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-weight: 500;
+}
+.md-pagination__link.is-disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+/* ---------- Campos de formulário ---------- */
+.md-field { position: relative; }
+.md-field__input,
+.md-field__select,
+.md-field__textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--md-sys-color-on-surface);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  padding: 20px 16px 6px;
+}
+.md-field__textarea { padding-top: var(--md-sys-spacing-4); resize: vertical; }
+.md-field__input:focus,
+.md-field__select:focus,
+.md-field__textarea:focus {
+  outline: none;
+  border: 2px solid var(--md-sys-color-primary);
+  padding: 19px 15px 5px;
+}
+.md-field__textarea:focus { padding-top: 15px; }
+.md-field__label {
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  background: var(--md-sys-color-surface);
+  padding: 0 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 1rem;
+  pointer-events: none;
+  transition: top .15s ease, font-size .15s ease, color .15s ease;
+}
+.md-field__input:focus ~ .md-field__label,
+.md-field__input:not(:placeholder-shown) ~ .md-field__label,
+.md-field__textarea:focus ~ .md-field__label,
+.md-field__textarea:not(:placeholder-shown) ~ .md-field__label,
+.md-field--filled .md-field__label {
+  top: -8px;
+  font-size: 0.75rem;
+}
+.md-field__input:focus ~ .md-field__label,
+.md-field__textarea:focus ~ .md-field__label {
+  color: var(--md-sys-color-primary);
+}
+.md-field__select ~ .md-field__label { top: -8px; font-size: 0.75rem; }
+.md-field__supporting {
+  margin-top: var(--md-sys-spacing-1);
+  padding: 0 var(--md-sys-spacing-4);
+  font-size: 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.md-field--error .md-field__input,
+.md-field--error .md-field__select,
+.md-field--error .md-field__textarea { border-color: var(--md-sys-color-error); }
+.md-field--error .md-field__label { color: var(--md-sys-color-error); }
+.md-field--error .md-field__supporting { color: var(--md-sys-color-error); }
+
+.md-field--success .md-field__input,
+.md-field--success .md-field__select { border-color: var(--md-sys-color-success); }
+.md-field--success .md-field__supporting { color: var(--md-sys-color-success); }
+
+.md-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: var(--md-sys-spacing-2);
+}
+
+/* Checkbox nativo, cor de acento MD3 */
+.md-checkbox { accent-color: var(--md-sys-color-primary); width: 20px; height: 20px; cursor: pointer; }
+.md-checkbox--error { accent-color: var(--md-sys-color-error); }
+
+/* Checkbox DELETE do formset de IPs — controlado só via JS (botão remover),
+   não fica visível para o usuário. */
+.ip-form__delete-field { display: none; }
+
+/* Switch (checkbox nativo escondido + trilho/thumb via seletor de irmão) */
+.md-switch { position: relative; display: inline-flex; align-items: center; width: 52px; height: 32px; }
+.md-switch__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.md-switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.md-switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+  transform: translateY(-50%);
+  transition: left .15s ease, background-color .15s ease, width .15s ease, height .15s ease;
+}
+.md-switch__input:checked ~ .md-switch__track {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+.md-switch__input:checked ~ .md-switch__track .md-switch__thumb,
+.md-switch__input:checked ~ .md-switch__thumb {
+  left: 26px;
+  width: 20px;
+  height: 20px;
+  background: var(--md-sys-color-on-primary);
+}
+
+/* ---------- Empty state (403/404/500) ---------- */
+.md-empty-state {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-6);
+}
+.md-empty-state .material-symbols-outlined {
+  font-size: 4rem;
+  color: var(--md-sys-color-primary);
+}
+
+/* ---------- Tela de login ---------- */
+.md-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--md-sys-spacing-4);
+  background: var(--md-sys-color-surface-container-low);
+}
+.md-login-card { width: 100%; max-width: 400px; padding: var(--md-sys-spacing-8); box-shadow: var(--md-sys-elevation-3); }

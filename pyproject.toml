@@ -10,3 +10,8 @@ dependencies = [
     "gunicorn>=26.0.0",
     "mysqlclient>=2.2.8",
 ]
+
+[dependency-groups]
+dev = [
+    "materialyoucolor>=3.0.4",
+]

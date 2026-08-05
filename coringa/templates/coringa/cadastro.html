@@ -2,136 +2,126 @@
 {% block title %}{% if cliente %}Editar Cadastro{% else %}Novo Cadastro{% endif %}{% endblock %}
 
 {% block content %}
-<div class="container pb-5">
-    {% if rate_limit_error %}
-    <div class="alert alert-danger mb-4" role="alert">
-        <strong>⚠️ {{ rate_limit_error }}</strong>
-    </div>
-    {% endif %}
-    <form method="post" action="">
-        {% csrf_token %}
-        
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-dark text-white">
-                <h4 class="mb-0">Dados do Provedor</h4>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-8 mb-3">
-                        <label class="form-label fw-bold">Razão Social</label>
-                        {{ cadastro.nome }}
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Expiração</label>
-                        {{ cadastro.data_expiracao }}
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Observações</label>
-                    {{ cadastro.observacao }}
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-info text-dark d-flex align-items-center">
-                <div class="form-check form-switch mb-0">
-                    {{ cadastro.habilitar_pool }}
-                    <label class="form-check-label fw-bold ms-2" for="{{ cadastro.habilitar_pool.id_for_label }}">
-                        Habilitar entrega de IP por Pool (Freeradius)
-                    </label>
-                </div>
-            </div>
-            <div class="card-body" id="pool-fields-container" style="display: none;">
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Nome da Pool</label>
-                        {{ cadastro.pool_name_input }}
-                        <div class="form-text text-muted">
-                            Nota: O nome final da pool será <code>nomeprovedor_nomepool</code>.
-                        </div>
-                        {% if cadastro.pool_name_input.errors %}
-                            <div class="text-danger small mt-1">{{ cadastro.pool_name_input.errors }}</div>
-                        {% endif %}
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Bloco de IP da Pool</label>
-                        {{ cadastro.pool_block }}
-                        <div class="form-text text-muted">
-                            Suporta redes até /24 (Ex: 192.168.100.0/24).
-                        </div>
-                        {% if cadastro.pool_block.errors %}
-                            <div class="text-danger small mt-1">{{ cadastro.pool_block.errors }}</div>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                var checkbox = document.getElementById('{{ cadastro.habilitar_pool.id_for_label }}');
-                var container = document.getElementById('pool-fields-container');
-                
-                function togglePoolFields() {
-                    if (checkbox.checked) {
-                        container.style.display = 'block';
-                    } else {
-                        container.style.display = 'none';
-                    }
-                }
-                
-                checkbox.addEventListener('change', togglePoolFields);
-                togglePoolFields();
-            });
-        </script>
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-secondary text-white">
-                <h4 class="mb-0">IPs Associados</h4>
-            </div>
-            <div class="card-body">
-                <style>
-                    .ip-form .form-check-input {
-                        width: 1.25rem;
-                        height: 1.25rem;
-                        border-color: #dc3545;
-                        cursor: pointer;
-                    }
-                    .ip-form .form-check-input:checked {
-                        background-color: #dc3545;
-                        border-color: #dc3545;
-                    }
-                </style>
-                {{ ips.management_form }}
-                <div id="formset-container">
-                    {% for form in ips %}
-                        <div class="row align-items-center mb-2 ip-form">
-                            <div class="{% if ips.can_delete and form.instance.pk %}col-9 col-md-10{% else %}col-12 col-md-10{% endif %} mb-1 mb-md-0">
-                                {{ form.endereco_ip }}
-                                {% if form.endereco_ip.errors %}
-                                    <div class="text-danger small">{{ form.endereco_ip.errors }}</div>
-                                {% endif %}
-                            </div>
-                            {% if ips.can_delete and form.instance.pk %}
-                                <div class="col-3 col-md-2 d-flex align-items-center justify-content-end justify-content-md-start">
-                                    <div class="form-check mb-0 d-flex align-items-center gap-2">
-                                        {{ form.DELETE }}
-                                        <label for="{{ form.DELETE.id_for_label }}" class="form-check-label text-danger small fw-bold">Excluir</label>
-                                    </div>
-                                </div>
-                            {% endif %}
-                            {{ form.id }}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-end gap-2">
-            <a href="/" class="btn btn-outline-secondary w-100 w-sm-auto text-center">Cancelar</a>
-            <button type="submit" class="btn btn-primary px-4 w-100 w-sm-auto">Salvar Provedor</button>
-        </div>
-    </form>
+{% if rate_limit_error %}
+<div class="md-banner md-banner--error mb-4" role="alert">
+    <span class="material-symbols-outlined md-banner__icon">warning</span>
+    <div class="md-banner__body"><strong>{{ rate_limit_error }}</strong></div>
 </div>
+{% endif %}
+<form method="post" action="" class="md-stack">
+    {% csrf_token %}
+
+    <div class="md-card md-card--elevated">
+        <div class="md-card__header">
+            <h4 class="md-title-medium">Dados do Provedor</h4>
+        </div>
+        <div class="md-card__body">
+            <div class="md-field-grid mb-4">
+                <div class="md-field md-field--filled">
+                    {{ cadastro.nome }}
+                    <label for="{{ cadastro.nome.id_for_label }}" class="md-field__label">Razão Social</label>
+                </div>
+                <div class="md-field md-field--filled">
+                    {{ cadastro.data_expiracao }}
+                    <label for="{{ cadastro.data_expiracao.id_for_label }}" class="md-field__label">Expiração</label>
+                </div>
+            </div>
+            <div class="md-field md-field--filled">
+                {{ cadastro.observacao }}
+                <label for="{{ cadastro.observacao.id_for_label }}" class="md-field__label">Observações</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="md-card md-card--elevated">
+        <div class="md-card__header md-card__header--secondary">
+            <span class="md-switch">
+                {{ cadastro.habilitar_pool }}
+                <span class="md-switch__track"><span class="md-switch__thumb"></span></span>
+            </span>
+            <label for="{{ cadastro.habilitar_pool.id_for_label }}" class="md-title-small" style="cursor: pointer;">
+                Habilitar entrega de IP por Pool (Freeradius)
+            </label>
+        </div>
+        <div class="md-card__body" id="pool-fields-container" style="display: none;">
+            <div class="md-field-grid">
+                <div>
+                    <div class="md-field md-field--filled">
+                        {{ cadastro.pool_name_input }}
+                        <label for="{{ cadastro.pool_name_input.id_for_label }}" class="md-field__label">Nome da Pool</label>
+                    </div>
+                    <div class="md-field__supporting">
+                        Nota: o nome final da pool será <code>nomeprovedor_nomepool</code>.
+                        {% if cadastro.pool_name_input.errors %}<br>{{ cadastro.pool_name_input.errors }}{% endif %}
+                    </div>
+                </div>
+                <div>
+                    <div class="md-field md-field--filled">
+                        {{ cadastro.pool_block }}
+                        <label for="{{ cadastro.pool_block.id_for_label }}" class="md-field__label">Bloco de IP da Pool</label>
+                    </div>
+                    <div class="md-field__supporting">
+                        Suporta redes até /24 (Ex: 192.168.100.0/24).
+                        {% if cadastro.pool_block.errors %}<br>{{ cadastro.pool_block.errors }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var checkbox = document.getElementById('{{ cadastro.habilitar_pool.id_for_label }}');
+            var container = document.getElementById('pool-fields-container');
+
+            function togglePoolFields() {
+                if (checkbox.checked) {
+                    container.style.display = 'block';
+                } else {
+                    container.style.display = 'none';
+                }
+            }
+
+            checkbox.addEventListener('change', togglePoolFields);
+            togglePoolFields();
+        });
+    </script>
+
+    <div class="md-card md-card--elevated">
+        <div class="md-card__header md-card__header--secondary">
+            <h4 class="md-title-medium">IPs Associados</h4>
+        </div>
+        <div class="md-card__body">
+            {{ ips.management_form }}
+            <div id="formset-container" class="md-stack--sm">
+                {% for form in ips %}
+                    <div class="md-flex md-flex-center gap-3 ip-form" data-has-instance="{% if form.instance.pk %}1{% else %}0{% endif %}">
+                        <div class="md-field md-field--filled md-flex-1">
+                            {{ form.endereco_ip }}
+                            <label for="{{ form.endereco_ip.id_for_label }}" class="md-field__label">Endereço IP</label>
+                        </div>
+                        {% if form.endereco_ip.errors %}
+                            <div class="md-field__supporting">{{ form.endereco_ip.errors }}</div>
+                        {% endif %}
+                        {{ form.id }}
+                        {% if ips.can_delete %}
+                            <span class="ip-form__delete-field">{{ form.DELETE }}</span>
+                            <button type="button" class="md-icon-button ip-form-remove" aria-label="Remover IP">
+                                <span class="material-symbols-outlined">delete</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            <button type="button" id="add-ip-btn" class="md-button md-button--outlined mt-4">
+                <span class="material-symbols-outlined">add</span> Inserir mais
+            </button>
+        </div>
+    </div>
+
+    <div class="md-flex md-flex-wrap md-flex-end gap-2">
+        <a href="/" class="md-button md-button--outlined">Cancelar</a>
+        <button type="submit" class="md-button md-button--filled">Salvar Provedor</button>
+    </div>
+</form>
 {% endblock %}

@@ -3,11 +3,13 @@ Suite de testes automatizados — RADCoringa
 ==========================================
 Cobertura:
   - Models: Cliente (criação, expiração automática, management_token, validações)
-  - Forms: ClienteForm (validação de data, pool) e IPFormSet (limite de IPs)
+  - Forms: ClienteForm (validação de data, pool) e IPFormSet (limite de 5 IPs)
   - Views públicas: Home, Detalhes, Historico, LogsAAA
   - Views protegidas: Gerenciar, GerenciarEditar, GerenciarDesativar (token UUID)
   - Segurança: rate limiting, token inválido, desativar via GET bloqueado
   - API: BillingAccounting (token Bearer)
+  - Templates: classes MD3 (md-field--filled) e controles do formset
+    dinâmico de IPs (botão "Inserir mais" / remover) em cadastro.html
 """
 
 import uuid
@@ -174,6 +176,52 @@ class ClienteFormTest(TestCase):
         self.assertIn("pool_block", form.errors)
 
 
+class IPFormSetTest(TestCase):
+    """Testa o formset de ClienteIP isoladamente — regra de limite de 5 IPs."""
+
+    def _formset_data(self, ips):
+        data = {
+            "Lista_ips-TOTAL_FORMS": str(len(ips)),
+            "Lista_ips-INITIAL_FORMS": "0",
+            "Lista_ips-MIN_NUM_FORMS": "0",
+            "Lista_ips-MAX_NUM_FORMS": "5",
+        }
+        for i, ip in enumerate(ips):
+            data[f"Lista_ips-{i}-endereco_ip"] = ip
+        return data
+
+    def test_formset_valido_com_5_ips(self):
+        from coringa.forms import IPFormSet
+        ips = [f"192.168.{i}.0/24" for i in range(5)]
+        formset = IPFormSet(data=self._formset_data(ips))
+        self.assertTrue(formset.is_valid(), formset.errors)
+
+    def test_formset_invalido_com_mais_de_5_ips(self):
+        """Mais de 5 IPs deve ser rejeitado pela regra de negócio do formset."""
+        from coringa.forms import IPFormSet
+        ips = [f"192.168.{i}.0/24" for i in range(6)]
+        formset = IPFormSet(data=self._formset_data(ips))
+        self.assertFalse(formset.is_valid())
+        self.assertTrue(formset.non_form_errors())
+
+    def test_formset_valido_com_apenas_1_ip(self):
+        """Um único IP preenchido (o slot inicial visível no formulário) já é válido."""
+        from coringa.forms import IPFormSet
+        formset = IPFormSet(data=self._formset_data(["192.168.0.0/24"]))
+        self.assertTrue(formset.is_valid(), formset.errors)
+
+    def test_formset_ignora_slots_extras_em_branco(self):
+        """Slots extras deixados em branco (não preenchidos pelo usuário) não invalidam o formset."""
+        from coringa.forms import IPFormSet
+        data = self._formset_data(["192.168.0.0/24"])
+        # Simula os demais slots do extra=5 presentes no HTML mas vazios.
+        data["Lista_ips-TOTAL_FORMS"] = "5"
+        for i in range(1, 5):
+            data[f"Lista_ips-{i}-endereco_ip"] = ""
+        formset = IPFormSet(data=data)
+        self.assertTrue(formset.is_valid(), formset.errors)
+
+
 class ValidarIPTest(TestCase):
     """Testa o validador de IP/CIDR dos modelos."""
 
@@ -281,10 +329,14 @@ class CadastroViewTest(TestCase):
         from django.core.cache import cache
         cache.clear()
 
-    def _post_cadastro(self, nome="Provedor Teste", dias=5, ip_extra=None):
-        """Realiza um POST de cadastro com dados mínimos válidos."""
+    def _post_cadastro(self, nome="Provedor Teste", dias=5, ips=None):
+        """Realiza um POST de cadastro com dados mínimos válidos.
+
+        `ips`: lista opcional de endereços IP a enviar no formset.
+        """
         local_now = timezone.localtime(timezone.now())
         expiracao = (local_now + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M")
+        ips = ips or []
         data = {
             "nome": nome,
             "data_expiracao": expiracao,
@@ -293,19 +345,38 @@ class CadastroViewTest(TestCase):
             "pool_name_input": "",
             "pool_block": "",
             # Management form do formset de IPs
-            "Lista_ips-TOTAL_FORMS": "1" if ip_extra else "0",
+            "Lista_ips-TOTAL_FORMS": str(len(ips)),
             "Lista_ips-INITIAL_FORMS": "0",
             "Lista_ips-MIN_NUM_FORMS": "0",
             "Lista_ips-MAX_NUM_FORMS": "5",
         }
-        if ip_extra:
-            data["Lista_ips-0-endereco_ip"] = ip_extra
+        for i, ip in enumerate(ips):
+            data[f"Lista_ips-{i}-endereco_ip"] = ip
         return self.client.post(reverse("Cadastro"), data)
 
     def test_cadastro_get_retorna_formulario(self):
         response = self.client.get(reverse("Cadastro"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "coringa/cadastro.html")
+
+    def test_cadastro_template_campo_razao_social_usa_estilo_filled(self):
+        """Regressão: o campo Razão Social deve ter md-field--filled, como os
+        demais campos da mesma linha do grid (senão o label não fica
+        alinhado com os vizinhos em telas largas)."""
+        response = self.client.get(reverse("Cadastro"))
+        self.assertContains(
+            response,
+            '<div class="md-field md-field--filled">\n'
+            '                    <input type="text" name="nome"',
+        )
+
+    def test_cadastro_template_contem_controles_de_ip_dinamico(self):
+        """Regressão: o botão "Inserir mais" e o botão de remover de cada
+        linha do formset de IPs devem estar presentes no HTML."""
+        response = self.client.get(reverse("Cadastro"))
+        self.assertContains(response, 'id="add-ip-btn"')
+        self.assertContains(response, 'class="md-icon-button ip-form-remove"')
+        self.assertContains(response, 'data-has-instance="0"')
 
     def test_cadastro_post_valido_cria_cliente_e_redireciona(self):
         response = self._post_cadastro()
@@ -317,6 +388,23 @@ class CadastroViewTest(TestCase):
             reverse("gerenciar", kwargs={"token": cliente.management_token}),
             fetch_redirect_response=False,
         )
+
+    def test_cadastro_com_multiplos_ips_cria_todos(self):
+        """Cadastro com vários IPs (dentro do limite de 5) deve salvar todos."""
+        ips = ["192.168.1.0/24", "192.168.2.0/24", "192.168.3.0/24"]
+        self._post_cadastro(ips=ips)
+        cliente = Cliente.objects.get()
+        self.assertEqual(cliente.Lista_ips.count(), 3)
+        self.assertEqual(
+            set(cliente.Lista_ips.values_list("endereco_ip", flat=True)), set(ips)
+        )
+
+    def test_cadastro_com_mais_de_5_ips_nao_salva(self):
+        """Mais de 5 IPs no cadastro deve ser rejeitado — nada é salvo."""
+        ips = [f"192.168.{i}.0/24" for i in range(6)]
+        response = self._post_cadastro(ips=ips)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Cliente.objects.count(), 0)
 
     def test_cadastro_data_passada_nao_salva(self):
         self._post_cadastro(dias=-1)
@@ -425,6 +513,58 @@ class GerenciarViewTest(TestCase):
             self.url_gerenciar,
             fetch_redirect_response=False,
         )
+
+    def test_gerenciar_editar_post_remove_ip_via_delete(self):
+        """Marcar o checkbox DELETE de um IP existente deve removê-lo ao salvar
+        (é o que o botão "Remover" do formset dinâmico aciona via JS)."""
+        ip_existente = self.cliente.Lista_ips.first()
+        local_now = timezone.localtime(timezone.now())
+        expiracao = (local_now + timedelta(days=10)).strftime("%Y-%m-%dT%H:%M")
+        data = {
+            "nome": self.cliente.nome,
+            "data_expiracao": expiracao,
+            "observacao": "",
+            "habilitar_pool": "",
+            "pool_name_input": "",
+            "pool_block": "",
+            "Lista_ips-TOTAL_FORMS": "1",
+            "Lista_ips-INITIAL_FORMS": "1",
+            "Lista_ips-MIN_NUM_FORMS": "0",
+            "Lista_ips-MAX_NUM_FORMS": "5",
+            "Lista_ips-0-id": ip_existente.pk,
+            "Lista_ips-0-cliente": self.cliente.pk,
+            "Lista_ips-0-endereco_ip": ip_existente.endereco_ip,
+            "Lista_ips-0-DELETE": "on",
+        }
+        self.client.post(self.url_editar, data)
+        self.assertEqual(self.cliente.Lista_ips.count(), 0)
+
+    def test_gerenciar_editar_post_adiciona_novo_ip(self):
+        """Preencher um slot extra (antes escondido, revelado por "Inserir
+        mais") deve adicionar um novo IP ao cliente existente."""
+        ip_existente = self.cliente.Lista_ips.first()
+        local_now = timezone.localtime(timezone.now())
+        expiracao = (local_now + timedelta(days=10)).strftime("%Y-%m-%dT%H:%M")
+        data = {
+            "nome": self.cliente.nome,
+            "data_expiracao": expiracao,
+            "observacao": "",
+            "habilitar_pool": "",
+            "pool_name_input": "",
+            "pool_block": "",
+            "Lista_ips-TOTAL_FORMS": "2",
+            "Lista_ips-INITIAL_FORMS": "1",
+            "Lista_ips-MIN_NUM_FORMS": "0",
+            "Lista_ips-MAX_NUM_FORMS": "5",
+            "Lista_ips-0-id": ip_existente.pk,
+            "Lista_ips-0-cliente": self.cliente.pk,
+            "Lista_ips-0-endereco_ip": ip_existente.endereco_ip,
+            "Lista_ips-1-id": "",
+            "Lista_ips-1-endereco_ip": "10.0.0.0/24",
+        }
+        self.client.post(self.url_editar, data)
+        self.assertEqual(self.cliente.Lista_ips.count(), 2)
+        self.assertTrue(self.cliente.Lista_ips.filter(endereco_ip="10.0.0.0/24").exists())
 
     # ── Desativar
     def test_gerenciar_desativar_post_muda_status_para_inativo(self):
@@ -564,3 +704,36 @@ class ExpiracaoAutomaticaTest(TestCase):
         response = self.client.get(reverse("home"))
         nomes = [c.nome for c in response.context["clientes"]]
         self.assertNotIn("Expirado", nomes)
+
+
+# ──────────────────────────────────────────────────────────────
+# 9. TESTES DE VIEWS — LOGS AAA
+# ──────────────────────────────────────────────────────────────
+
+class LogsAAAViewTest(TestCase):
+    """Testa a view de logs de autenticação/contabilidade (filtro por UUID)."""
+
+    def test_logs_aaa_retorna_200(self):
+        response = self.client.get(reverse("logs_aaa"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "coringa/logs.html")
+
+    def test_logs_aaa_uuid_invalido_sinaliza_erro(self):
+        response = self.client.get(reverse("logs_aaa"), {"uuid": "nao-e-um-uuid"})
+        self.assertTrue(response.context["uuid_invalido"])
+
+    def test_logs_aaa_uuid_valido_identifica_cliente(self):
+        cliente = make_cliente(nome="Provedor Logs")
+        response = self.client.get(reverse("logs_aaa"), {"uuid": str(cliente.management_token)})
+        self.assertEqual(response.context["cliente_filtrado"], cliente)
+
+    def test_logs_aaa_campo_username_usa_estilo_filled(self):
+        """Regressão: o campo Usuário deve ter md-field--filled, como os
+        demais campos do formulário de filtros (senão o label fica
+        desalinhado dos vizinhos em telas largas)."""
+        response = self.client.get(reverse("logs_aaa"))
+        self.assertContains(
+            response,
+            '<div class="md-field md-field--filled">\n'
+            '                    <input type="text" name="username"',
+        )

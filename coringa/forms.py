@@ -7,15 +7,15 @@ class ClienteForm(forms.ModelForm):
         model = Cliente
         fields = ['nome', 'data_expiracao', 'observacao', 'habilitar_pool', 'pool_name_input', 'pool_block']
         widgets = {
-            'nome': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Provedor internet'}),
+            'nome': forms.TextInput(attrs={'class': 'md-field__input'}),
             'data_expiracao': forms.DateTimeInput(
                 format='%Y-%m-%dT%H:%M',
-                attrs={'class': 'form-control', 'type': 'datetime-local'}
+                attrs={'class': 'md-field__input', 'type': 'datetime-local'}
             ),
-            'observacao': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'habilitar_pool': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'pool_name_input': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: pool1'}),
-            'pool_block': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: 192.168.100.0/24'}),
+            'observacao': forms.Textarea(attrs={'class': 'md-field__textarea', 'rows': 3}),
+            'habilitar_pool': forms.CheckboxInput(attrs={'class': 'md-switch__input'}),
+            'pool_name_input': forms.TextInput(attrs={'class': 'md-field__input'}),
+            'pool_block': forms.TextInput(attrs={'class': 'md-field__input'}),
         }
 
     def clean_data_expiracao(self):
@@ -41,7 +41,16 @@ class ClienteForm(forms.ModelForm):
                 self.add_error('pool_block', 'Este campo é obrigatório quando a entrega de IP por pool está habilitada.')
         return cleaned_data
 
+class DeleteCheckboxInput(forms.CheckboxInput):
+    def __init__(self, attrs=None, check_test=None):
+        default_attrs = {'class': 'md-checkbox md-checkbox--error'}
+        if attrs:
+            default_attrs.update(attrs)
+        super().__init__(default_attrs, check_test)
+
 class BaseIPFormSet(BaseInlineFormSet):
+    deletion_widget = DeleteCheckboxInput
+
     def clean(self):
         super().clean()
         if any(self.errors):
@@ -61,8 +70,8 @@ IPFormSet = inlineformset_factory(
     formset=BaseIPFormSet,
     fields=['endereco_ip'],
     extra=5,
-    can_delete=True, 
+    can_delete=True,
     widgets={
-        'endereco_ip': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '192.168.12.0/24'})
+        'endereco_ip': forms.TextInput(attrs={'class': 'md-field__input'}),
     }
 )
