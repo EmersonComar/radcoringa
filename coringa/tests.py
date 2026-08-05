@@ -3,7 +3,7 @@ Suite de testes automatizados — RADCoringa
 ==========================================
 Cobertura:
   - Models: Cliente (criação, expiração automática, management_token, validações)
-  - Forms: ClienteForm (validação de data, pool) e IPFormSet (limite de 5 IPs)
+  - Forms: ClienteForm (validação de data) e IPFormSet (limite de 5 IPs)
   - Views públicas: Home, Detalhes, Historico, LogsAAA
   - Views protegidas: Gerenciar, GerenciarEditar, GerenciarDesativar (token UUID)
   - Segurança: rate limiting, token inválido, desativar via GET bloqueado
@@ -125,9 +125,6 @@ class ClienteFormTest(TestCase):
                 "%Y-%m-%dT%H:%M"
             ),
             "observacao": "",
-            "habilitar_pool": False,
-            "pool_name_input": "",
-            "pool_block": "",
         }
         data.update(kwargs)
         return data
@@ -160,20 +157,6 @@ class ClienteFormTest(TestCase):
         form = ClienteForm(data=data)
         self.assertFalse(form.is_valid())
         self.assertIn("data_expiracao", form.errors)
-
-    def test_pool_habilitado_sem_nome_invalido(self):
-        from coringa.forms import ClienteForm
-        data = self._base_data(habilitar_pool=True, pool_block="192.168.1.0/24")
-        form = ClienteForm(data=data)
-        self.assertFalse(form.is_valid())
-        self.assertIn("pool_name_input", form.errors)
-
-    def test_pool_habilitado_sem_bloco_invalido(self):
-        from coringa.forms import ClienteForm
-        data = self._base_data(habilitar_pool=True, pool_name_input="pool1")
-        form = ClienteForm(data=data)
-        self.assertFalse(form.is_valid())
-        self.assertIn("pool_block", form.errors)
 
 
 class IPFormSetTest(TestCase):
@@ -341,9 +324,6 @@ class CadastroViewTest(TestCase):
             "nome": nome,
             "data_expiracao": expiracao,
             "observacao": "",
-            "habilitar_pool": "",
-            "pool_name_input": "",
-            "pool_block": "",
             # Management form do formset de IPs
             "Lista_ips-TOTAL_FORMS": str(len(ips)),
             "Lista_ips-INITIAL_FORMS": "0",
@@ -494,9 +474,6 @@ class GerenciarViewTest(TestCase):
             "nome": "Provedor Editado",
             "data_expiracao": expiracao,
             "observacao": "",
-            "habilitar_pool": "",
-            "pool_name_input": "",
-            "pool_block": "",
             "Lista_ips-TOTAL_FORMS": "1",
             "Lista_ips-INITIAL_FORMS": "1",
             "Lista_ips-MIN_NUM_FORMS": "0",
@@ -524,9 +501,6 @@ class GerenciarViewTest(TestCase):
             "nome": self.cliente.nome,
             "data_expiracao": expiracao,
             "observacao": "",
-            "habilitar_pool": "",
-            "pool_name_input": "",
-            "pool_block": "",
             "Lista_ips-TOTAL_FORMS": "1",
             "Lista_ips-INITIAL_FORMS": "1",
             "Lista_ips-MIN_NUM_FORMS": "0",
@@ -549,9 +523,6 @@ class GerenciarViewTest(TestCase):
             "nome": self.cliente.nome,
             "data_expiracao": expiracao,
             "observacao": "",
-            "habilitar_pool": "",
-            "pool_name_input": "",
-            "pool_block": "",
             "Lista_ips-TOTAL_FORMS": "2",
             "Lista_ips-INITIAL_FORMS": "1",
             "Lista_ips-MIN_NUM_FORMS": "0",

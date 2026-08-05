@@ -29,36 +29,6 @@
     </div>
 
     <div class="md-stack">
-        {% if pool_data %}
-        <div class="md-card md-card--outlined">
-            <div class="md-card__header md-card__header--secondary">
-                <h5 class="md-title-medium">
-                    <span class="material-symbols-outlined">lan</span> IP Pool Configurada
-                </h5>
-                <span class="md-chip md-chip--neutral">{{ pool_data.bloco }}</span>
-            </div>
-            <div class="md-card__body">
-                <div class="md-grid-3 text-center">
-                    <div>
-                        <div class="md-headline-small" style="color: var(--md-sys-color-success);">{{ pool_data.livres }}</div>
-                        <div class="md-body-small text-muted">IPs Livres</div>
-                    </div>
-                    <div>
-                        <div class="md-headline-small" style="color: var(--md-sys-color-warning);">{{ pool_data.ocupados }}</div>
-                        <div class="md-body-small text-muted">IPs Alocados</div>
-                    </div>
-                    <div>
-                        <div class="md-headline-small" style="color: var(--md-sys-color-primary);">{{ pool_data.total }}</div>
-                        <div class="md-body-small text-muted">Total de IPs</div>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="md-body-small text-muted">Nome da Pool no FreeRADIUS: <code>{{ pool_data.nome }}</code></span>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-
         <div class="md-card md-card--elevated">
             <div class="md-card__header">
                 <h5 class="md-title-medium">IP's do Cliente</h5>

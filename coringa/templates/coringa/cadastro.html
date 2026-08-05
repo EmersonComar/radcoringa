@@ -35,60 +35,6 @@
 
     <div class="md-card md-card--elevated">
         <div class="md-card__header md-card__header--secondary">
-            <span class="md-switch">
-                {{ cadastro.habilitar_pool }}
-                <span class="md-switch__track"><span class="md-switch__thumb"></span></span>
-            </span>
-            <label for="{{ cadastro.habilitar_pool.id_for_label }}" class="md-title-small" style="cursor: pointer;">
-                Habilitar entrega de IP por Pool (Freeradius)
-            </label>
-        </div>
-        <div class="md-card__body" id="pool-fields-container" style="display: none;">
-            <div class="md-field-grid">
-                <div>
-                    <div class="md-field md-field--filled">
-                        {{ cadastro.pool_name_input }}
-                        <label for="{{ cadastro.pool_name_input.id_for_label }}" class="md-field__label">Nome da Pool</label>
-                    </div>
-                    <div class="md-field__supporting">
-                        Nota: o nome final da pool será <code>nomeprovedor_nomepool</code>.
-                        {% if cadastro.pool_name_input.errors %}<br>{{ cadastro.pool_name_input.errors }}{% endif %}
-                    </div>
-                </div>
-                <div>
-                    <div class="md-field md-field--filled">
-                        {{ cadastro.pool_block }}
-                        <label for="{{ cadastro.pool_block.id_for_label }}" class="md-field__label">Bloco de IP da Pool</label>
-                    </div>
-                    <div class="md-field__supporting">
-                        Suporta redes até /24 (Ex: 192.168.100.0/24).
-                        {% if cadastro.pool_block.errors %}<br>{{ cadastro.pool_block.errors }}{% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var checkbox = document.getElementById('{{ cadastro.habilitar_pool.id_for_label }}');
-            var container = document.getElementById('pool-fields-container');
-
-            function togglePoolFields() {
-                if (checkbox.checked) {
-                    container.style.display = 'block';
-                } else {
-                    container.style.display = 'none';
-                }
-            }
-
-            checkbox.addEventListener('change', togglePoolFields);
-            togglePoolFields();
-        });
-    </script>
-
-    <div class="md-card md-card--elevated">
-        <div class="md-card__header md-card__header--secondary">
             <h4 class="md-title-medium">IPs Associados</h4>
         </div>
         <div class="md-card__body">

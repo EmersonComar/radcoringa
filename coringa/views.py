@@ -10,8 +10,7 @@ from django.views.decorators.http import require_POST
 from django.core.cache import cache
 
 from .forms import ClienteForm, IPFormSet
-from coringa.models import Cliente, ClienteIP, Radpostauth, Radacct, Radippool
-from django.db import models as django_models
+from coringa.models import Cliente, ClienteIP, Radpostauth, Radacct
 
 
 RATE_LIMIT_CADASTRO = 5   # máximo de cadastros
@@ -171,29 +170,10 @@ def GerenciarDetalhes(request, token):
     ip_list = ips.values_list('endereco_ip', flat=True)
     clean_ips = [ip.split('/')[0] for ip in ip_list]
     todos_logs = obter_logs_unificados(clean_ips=clean_ips, limit=1000)
-    
-    pool_data = None
-    pool_info = ""
-    if cliente.habilitar_pool:
-        pool_name = f"{cliente.nome}_{cliente.pool_name_input}"
-        total_ips = Radippool.objects.filter(pool_name=pool_name).count()
-        free_ips = Radippool.objects.filter(
-            pool_name=pool_name
-        ).filter(
-            django_models.Q(username='') | django_models.Q(username__isnull=True) | django_models.Q(expiry_time__lt=timezone.now())
-        ).count()
-        pool_info = f" (Pool: {free_ips}/{total_ips} livres)"
-        pool_data = {
-            'nome': pool_name,
-            'total': total_ips,
-            'livres': free_ips,
-            'ocupados': total_ips - free_ips,
-            'bloco': cliente.pool_block,
-        }
 
     for log in todos_logs:
-        log['cliente_nome'] = f"{cliente.nome}{pool_info}"
-        
+        log['cliente_nome'] = cliente.nome
+
     paginator = Paginator(todos_logs, 10)
     page = request.GET.get('page')
     try:
@@ -202,13 +182,12 @@ def GerenciarDetalhes(request, token):
         logs = paginator.page(1)
     except EmptyPage:
         logs = paginator.page(paginator.num_pages)
-    
-    context = { 
+
+    context = {
         'user': str(request.user),
         'cliente': cliente,
         'ips': ips,
         'logs': logs,
-        'pool_data': pool_data,
         'token': token,
         'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
     }
@@ -247,29 +226,10 @@ def HistoricoDetalhes(request, token):
     ip_list = ips.values_list('endereco_ip', flat=True)
     clean_ips = [ip.split('/')[0] for ip in ip_list]
     todos_logs = obter_logs_unificados(clean_ips=clean_ips, limit=1000)
-    
-    pool_data = None
-    pool_info = ""
-    if cliente.habilitar_pool:
-        pool_name = f"{cliente.nome}_{cliente.pool_name_input}"
-        total_ips = Radippool.objects.filter(pool_name=pool_name).count()
-        free_ips = Radippool.objects.filter(
-            pool_name=pool_name
-        ).filter(
-            django_models.Q(username='') | django_models.Q(username__isnull=True) | django_models.Q(expiry_time__lt=timezone.now())
-        ).count()
-        pool_info = f" (Pool: {free_ips}/{total_ips} livres)"
-        pool_data = {
-            'nome': pool_name,
-            'total': total_ips,
-            'livres': free_ips,
-            'ocupados': total_ips - free_ips,
-            'bloco': cliente.pool_block,
-        }
 
     for log in todos_logs:
-        log['cliente_nome'] = f"{cliente.nome}{pool_info}"
-        
+        log['cliente_nome'] = cliente.nome
+
     paginator = Paginator(todos_logs, 10)
     page = request.GET.get('page')
     try:
@@ -278,13 +238,12 @@ def HistoricoDetalhes(request, token):
         logs = paginator.page(1)
     except EmptyPage:
         logs = paginator.page(paginator.num_pages)
-    
-    context = { 
+
+    context = {
         'user': str(request.user),
         'cliente': cliente,
         'ips': ips,
         'logs': logs,
-        'pool_data': pool_data,
         'token': token,
     }
     return render(request, 'coringa/historico_detalhes.html', context)
@@ -472,20 +431,6 @@ def obter_logs_unificados(clean_ips=None, dt_start=None, dt_end=None, status_rep
     todos_logs.sort(key=lambda x: x['date'], reverse=True)
     return todos_logs
 
-def obter_stats_pools():
-    pool_stats = {}
-    clientes = Cliente.objects.filter(status='ativo', habilitar_pool=True)
-    for c in clientes:
-        pool_name = f"{c.nome}_{c.pool_name_input}"
-        total_ips = Radippool.objects.filter(pool_name=pool_name).count()
-        free_ips = Radippool.objects.filter(
-            pool_name=pool_name
-        ).filter(
-            django_models.Q(username='') | django_models.Q(username__isnull=True) | django_models.Q(expiry_time__lt=timezone.now())
-        ).count()
-        pool_stats[c.nome] = f" (Pool: {free_ips}/{total_ips} livres)"
-    return pool_stats
-
 def LogsAAA(request):
     uuid_param = request.GET.get('uuid', '').strip()
     data_inicio = request.GET.get('data_inicio')
@@ -539,10 +484,8 @@ def LogsAAA(request):
     
     # Preencher nome do cliente nos logs
     if todos_logs:
-        pool_stats = obter_stats_pools()
         for log in todos_logs:
-            pool_info = pool_stats.get(cliente_filtrado.nome, '') if cliente_filtrado else ''
-            log['cliente_nome'] = f"{cliente_filtrado.nome}{pool_info}" if cliente_filtrado else 'Desconhecido'
+            log['cliente_nome'] = cliente_filtrado.nome if cliente_filtrado else 'Desconhecido'
         
     if request.GET.get('export') == 'csv' and todos_logs:
         response = HttpResponse(content_type='text/csv; charset=utf-8')
