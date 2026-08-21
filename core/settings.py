@@ -135,10 +135,6 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# -------------------------------------------------------
-# Configurações para execução atrás de Caddy + Cloudflare
-# -------------------------------------------------------
-
 # Informa ao Django que está atrás de um proxy HTTPS
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
@@ -152,5 +148,20 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(',') if o.strip()
 
 # IP do servidor RADIUS exibido nos detalhes do cliente
 RADIUS_SERVER_IP = os.getenv('RADIUS_SERVER_IP', '127.0.0.1')
+
+# -------------------------------------------------------
+# RadSec (RADIUS sobre TLS, RFC 6614)
+# -------------------------------------------------------
+
+RADSEC_CERTS_DIR = BASE_DIR / 'freeradius' / 'certs'
+
+# Porta do listener RadSec (TCP+TLS) exibida nos detalhes do cliente.
+RADSEC_PORT = os.getenv('RADSEC_PORT', '2083')
+
+# Senha opcional da chave privada da CA (ca.key). Protege só a CA — nunca a
+# chave do servidor FreeRADIUS (server.pem), que o próprio FreeRADIUS lê
+# direto e não deve exigir senha (ver coringa/radsec.py). Deixe vazio para
+# manter a ca.key sem senha (comportamento anterior).
+RADSEC_CA_KEY_PASSWORD = os.getenv('RADSEC_CA_KEY_PASSWORD', '')
 
 

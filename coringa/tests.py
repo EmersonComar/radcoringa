@@ -10,17 +10,43 @@ Cobertura:
   - API: BillingAccounting (token Bearer)
   - Templates: classes MD3 (md-field--filled) e controles do formset
     dinâmico de IPs (botão "Inserir mais" / remover) em cadastro.html
+  - RadSec: CA/certificados (coringa/radsec.py), emissão/revogação
+    automática por Cliente (signals) e download do pacote de certificado
 """
 
+import shutil
+import tempfile
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from coringa.models import Cliente, ClienteIP
+from coringa import radsec
+
+
+# ──────────────────────────────────────────────────────────────
+# Setup/teardown do módulo — RadSec
+# ──────────────────────────────────────────────────────────────
+
+_radsec_tmp_dir = None
+_radsec_override = None
+
+
+def setUpModule():
+    global _radsec_tmp_dir, _radsec_override
+    _radsec_tmp_dir = tempfile.mkdtemp(prefix="radcoringa_radsec_tests_")
+    _radsec_override = override_settings(RADSEC_CERTS_DIR=_radsec_tmp_dir)
+    _radsec_override.enable()
+    radsec.bootstrap_ca_and_server(server_ip="127.0.0.1")
+
+
+def tearDownModule():
+    _radsec_override.disable()
+    shutil.rmtree(_radsec_tmp_dir, ignore_errors=True)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -708,3 +734,221 @@ class LogsAAAViewTest(TestCase):
             '<div class="md-field md-field--filled">\n'
             '                    <input type="text" name="username"',
         )
+
+
+# ──────────────────────────────────────────────────────────────
+# 10. TESTES DE RADSEC (CA privada, certificados por cliente)
+# ──────────────────────────────────────────────────────────────
+
+class RadSecHelperTest(TestCase):
+    """Testa coringa/radsec.py isoladamente (CA já vem pronta de setUpModule)."""
+
+    def test_ca_e_servidor_prontos_apos_bootstrap(self):
+        self.assertTrue(radsec.ca_and_server_ready())
+
+    def test_bootstrap_e_idempotente(self):
+        """Rodar o bootstrap de novo não deve gerar uma CA/servidor novos."""
+        ca_antes = (radsec._certs_dir() / "ca.pem").read_bytes()
+        criou_algo = radsec.bootstrap_ca_and_server()
+        self.assertFalse(criou_algo)
+        self.assertEqual((radsec._certs_dir() / "ca.pem").read_bytes(), ca_antes)
+
+    def test_server_pem_contem_chave_e_certificado(self):
+        """server.pem precisa ter chave + certificado juntos (convenção que
+        o próprio FreeRADIUS usa em mods-available/eap e sites-available/tls)."""
+        conteudo = (radsec._certs_dir() / "server.pem").read_text()
+        self.assertIn("BEGIN RSA PRIVATE KEY", conteudo)
+        self.assertIn("BEGIN CERTIFICATE", conteudo)
+
+    def test_issue_client_cert_cria_arquivos(self):
+        cn = str(uuid.uuid4())
+        self.assertFalse(radsec.client_cert_exists(cn))
+        radsec.issue_client_cert(cn)
+        self.assertTrue(radsec.client_cert_exists(cn))
+
+    def test_issue_client_cert_e_idempotente(self):
+        cn = str(uuid.uuid4())
+        radsec.issue_client_cert(cn)
+        crt_antes = radsec._client_paths(cn)[1].read_bytes()
+        radsec.issue_client_cert(cn)  # não deve reemitir
+        self.assertEqual(radsec._client_paths(cn)[1].read_bytes(), crt_antes)
+
+    def test_revoke_client_cert_remove_arquivos(self):
+        cn = str(uuid.uuid4())
+        radsec.issue_client_cert(cn)
+        radsec.revoke_client_cert(cn)
+        self.assertFalse(radsec.client_cert_exists(cn))
+
+    def test_revoke_client_cert_atualiza_crl(self):
+        cn = str(uuid.uuid4())
+        radsec.issue_client_cert(cn)
+        crl_antes = (radsec._certs_dir() / "ca.crl").read_bytes()
+        radsec.revoke_client_cert(cn)
+        crl_depois = (radsec._certs_dir() / "ca.crl").read_bytes()
+        self.assertNotEqual(crl_antes, crl_depois)
+
+    def test_revoke_sem_certificado_nao_levanta_erro(self):
+        """Revogar um CN que nunca teve certificado não deve quebrar (ex.:
+        deletar um Cliente cujo certificado nunca chegou a ser emitido)."""
+        try:
+            radsec.revoke_client_cert(str(uuid.uuid4()))
+        except radsec.RadSecError:
+            self.fail("revoke_client_cert() levantou erro para CN inexistente")
+
+    def test_client_bundle_text_contem_ca_cert_e_chave(self):
+        cn = str(uuid.uuid4())
+        radsec.issue_client_cert(cn)
+        bundle = radsec.client_bundle_text(cn)
+        self.assertIn("RADCoringa RadSec Root CA", bundle)
+        self.assertEqual(bundle.count("BEGIN CERTIFICATE"), 2)  # CA + cliente
+        self.assertIn("BEGIN RSA PRIVATE KEY", bundle)
+
+    def test_issue_sem_ca_levanta_radsec_error(self):
+        """Sem CA inicializada, issue_client_cert deve falhar com um erro
+        claro em vez de um traceback genérico de subprocess."""
+        tmp = tempfile.mkdtemp(prefix="radcoringa_radsec_sem_ca_")
+        try:
+            with override_settings(RADSEC_CERTS_DIR=tmp):
+                with self.assertRaises(radsec.RadSecError):
+                    radsec.issue_client_cert(str(uuid.uuid4()))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class RadSecCaKeyPasswordTest(TestCase):
+    """Testa a senha opcional da ca.key (RADSEC_CA_KEY_PASSWORD) — só ela
+    aceita senha, nunca a server.pem (ver docstring de coringa/radsec.py)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="radcoringa_radsec_senha_")
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def test_bootstrap_sem_senha_gera_ca_key_sem_senha(self):
+        """Comportamento padrão inalterado: sem RADSEC_CA_KEY_PASSWORD, a
+        ca.key continua sem senha, como sempre foi."""
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD=""):
+            radsec.bootstrap_ca_and_server()
+            self.assertFalse(radsec._ca_key_is_encrypted())
+
+    def test_bootstrap_com_senha_gera_ca_key_cifrada(self):
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="uma-senha-forte"):
+            radsec.bootstrap_ca_and_server()
+            self.assertTrue(radsec._ca_key_is_encrypted())
+
+    def test_server_pem_nunca_tem_senha_mesmo_com_ca_key_cifrada(self):
+        """A regra mais importante: cifrar a ca.key não deve tocar a
+        server.pem — ela é lida direto pelo FreeRADIUS e não pode exigir
+        senha (é a classe de bug que já causou dor de cabeça)."""
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="uma-senha-forte"):
+            radsec.bootstrap_ca_and_server()
+            server_pem = (radsec._certs_dir() / "server.pem").read_text()
+            self.assertNotIn("ENCRYPTED", server_pem)
+
+    def test_emitir_e_revogar_certificado_de_cliente_com_ca_cifrada(self):
+        """A senha não pode impedir o fluxo normal de emissão/revogação —
+        só precisa ser fornecida certinho pro openssl em cada chamada."""
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="uma-senha-forte"):
+            radsec.bootstrap_ca_and_server()
+            cn = str(uuid.uuid4())
+            radsec.issue_client_cert(cn)
+            self.assertTrue(radsec.client_cert_exists(cn))
+            radsec.revoke_client_cert(cn)
+            self.assertFalse(radsec.client_cert_exists(cn))
+
+    def test_migracao_de_ca_key_existente_sem_senha(self):
+        """Uma ca.key sem senha (o padrão antes desta feature) deve ser
+        cifrada em cima, sem invalidar o ca.pem nem exigir recriar tudo."""
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD=""):
+            radsec.bootstrap_ca_and_server()
+            self.assertFalse(radsec._ca_key_is_encrypted())
+            ca_pem_antes = (radsec._certs_dir() / "ca.pem").read_bytes()
+
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="senha-nova"):
+            radsec.bootstrap_ca_and_server()
+            self.assertTrue(radsec._ca_key_is_encrypted())
+            # ca.pem não muda — é a mesma chave, só protegida agora.
+            self.assertEqual((radsec._certs_dir() / "ca.pem").read_bytes(), ca_pem_antes)
+            # e a CA migrada continua funcionando pra emitir certificados.
+            cn = str(uuid.uuid4())
+            radsec.issue_client_cert(cn)
+            self.assertTrue(radsec.client_cert_exists(cn))
+
+    def test_senha_errada_falha_ao_assinar(self):
+        """Se a senha configurada não bate com a que cifrou a ca.key, as
+        operações da CA devem falhar (RadSecError), não silenciosamente
+        usar uma chave errada ou travar esperando entrada interativa."""
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="senha-certa"):
+            radsec.bootstrap_ca_and_server()
+
+        with override_settings(RADSEC_CERTS_DIR=self.tmp, RADSEC_CA_KEY_PASSWORD="senha-errada"):
+            with self.assertRaises(radsec.RadSecError):
+                radsec.issue_client_cert(str(uuid.uuid4()))
+
+
+class ClienteRadsecSignalTest(TestCase):
+    """Testa a emissão/revogação automática de certificado via signals do Cliente."""
+
+    def test_criar_cliente_ativo_emite_certificado(self):
+        cliente = make_cliente(status="ativo")
+        self.assertTrue(radsec.client_cert_exists(str(cliente.management_token)))
+
+    def test_criar_cliente_inativo_nao_emite_certificado(self):
+        cliente = make_cliente(status="inativo")
+        self.assertFalse(radsec.client_cert_exists(str(cliente.management_token)))
+
+    def test_desativar_cliente_revoga_certificado(self):
+        cliente = make_cliente(status="ativo")
+        cn = str(cliente.management_token)
+        self.assertTrue(radsec.client_cert_exists(cn))
+        cliente.status = "inativo"
+        cliente.save()
+        self.assertFalse(radsec.client_cert_exists(cn))
+
+    def test_reativar_cliente_reemite_certificado(self):
+        cliente = make_cliente(status="inativo")
+        cn = str(cliente.management_token)
+        self.assertFalse(radsec.client_cert_exists(cn))
+        cliente.status = "ativo"
+        cliente.save()
+        self.assertTrue(radsec.client_cert_exists(cn))
+
+    def test_deletar_cliente_revoga_certificado(self):
+        cliente = make_cliente(status="ativo")
+        cn = str(cliente.management_token)
+        self.assertTrue(radsec.client_cert_exists(cn))
+        cliente.delete()
+        self.assertFalse(radsec.client_cert_exists(cn))
+
+
+class GerenciarRadsecCertViewTest(TestCase):
+    """Testa a view de download do pacote de certificado RadSec."""
+
+    def setUp(self):
+        self.cliente = make_cliente(status="ativo")
+        self.url = reverse("gerenciar_radsec_cert", kwargs={"token": self.cliente.management_token})
+
+    def test_download_retorna_bundle_pem(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/x-pem-file")
+        conteudo = response.content.decode()
+        self.assertIn(str(self.cliente.management_token), conteudo)
+        self.assertIn("BEGIN RSA PRIVATE KEY", conteudo)
+        self.assertEqual(conteudo.count("BEGIN CERTIFICATE"), 2)
+
+    def test_download_token_invalido_404(self):
+        url = reverse("gerenciar_radsec_cert", kwargs={"token": uuid.uuid4()})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 404)
+
+    def test_download_cliente_inativo_sem_certificado_retorna_503(self):
+        self.cliente.status = "inativo"
+        self.cliente.save()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 503)
+
+    def test_gerenciar_exibe_botao_de_download_para_cliente_ativo(self):
+        response = self.client.get(
+            reverse("gerenciar", kwargs={"token": self.cliente.management_token})
+        )
+        self.assertContains(response, reverse("gerenciar_radsec_cert", kwargs={"token": self.cliente.management_token}))

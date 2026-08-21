@@ -11,10 +11,11 @@ from django.core.cache import cache
 
 from .forms import ClienteForm, IPFormSet
 from coringa.models import Cliente, ClienteIP, Radpostauth, Radacct
+from coringa import radsec
 
 
-RATE_LIMIT_CADASTRO = 5   # máximo de cadastros
-RATE_LIMIT_WINDOW = 3600  # por 1 hora (segundos)
+RATE_LIMIT_CADASTRO = 5 
+RATE_LIMIT_WINDOW = 3600 
 
 
 def _get_client_ip(request):
@@ -102,8 +103,38 @@ def Gerenciar(request, token):
         'ips': ips,
         'token': token,
         'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
+        'radsec_port': getattr(settings, 'RADSEC_PORT', '2083'),
+        'radsec_cert_disponivel': cliente.status == 'ativo' and radsec.ca_and_server_ready(),
     }
     return render(request, 'coringa/gerenciar.html', context)
+
+
+def GerenciarRadsecCert(request, token):
+    cliente = get_object_or_404(Cliente, management_token=token)
+    cn = str(cliente.management_token)
+
+    if cliente.status == 'ativo' and not radsec.client_cert_exists(cn):
+        try:
+            radsec.issue_client_cert(cn)
+        except radsec.RadSecError:
+            pass
+
+    try:
+        bundle = radsec.client_bundle_text(cn)
+    except radsec.RadSecError as e:
+        return HttpResponse(
+            "Certificado RadSec ainda não está disponível para este provedor "
+            f"(ele precisa estar com status 'ativo' e a CA do RadSec já deve "
+            f"ter sido inicializada no servidor). Tente novamente em alguns "
+            f"instantes ou contate o suporte.\n\nDetalhe: {e}",
+            content_type="text/plain; charset=utf-8",
+            status=503,
+        )
+
+    slug = "".join(c if c.isalnum() else "_" for c in cliente.nome)[:32] or "cliente"
+    response = HttpResponse(bundle, content_type="application/x-pem-file")
+    response['Content-Disposition'] = f'attachment; filename="radsec_{slug}.pem"'
+    return response
 
 
 def GerenciarEditar(request, token):
@@ -190,6 +221,7 @@ def GerenciarDetalhes(request, token):
         'logs': logs,
         'token': token,
         'radius_server_ip': getattr(settings, 'RADIUS_SERVER_IP', ''),
+        'radsec_port': getattr(settings, 'RADSEC_PORT', '2083'),
     }
     return render(request, 'coringa/detalhes.html', context)
 

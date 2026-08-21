@@ -18,9 +18,8 @@
             <p><strong>Data de Expiração:</strong> {{ cliente.data_expiracao }}</p>
             <p><strong>Status:</strong> <span>{{ cliente.status}}</span></p>
             {% if radius_server_ip %}
-            <p><strong>Servidor RADIUS:</strong> <code>{{ radius_server_ip }}</code></p>
-            <p><strong>Porta autenticação:</strong> <code>1812/tcp</code></p>
-            <p><strong>Porta contabilidade:</strong> <code>1813/tcp</code></p>
+            <p><strong>Servidor RADIUS (RadSec/TLS):</strong> <code>{{ radius_server_ip }}</code></p>
+            <p><strong>Porta:</strong> <code>{{ radsec_port }}/tcp</code></p>
             {% endif %}
             <p><strong>Secret:</strong> <span>{{ cliente.secret }}</span></p>
             <p><strong>Data de Cadastro:</strong> {{ cliente.data_cadastro }}</p>

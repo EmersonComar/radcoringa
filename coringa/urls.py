@@ -3,6 +3,7 @@ from coringa.views import (
     Home, Cadastro, Historico, HistoricoDetalhes,
     BillingAccounting, LogsAAA,
     Gerenciar, GerenciarEditar, GerenciarDesativar, GerenciarDetalhes,
+    GerenciarRadsecCert,
 )
 
 urlpatterns = [
@@ -18,5 +19,6 @@ urlpatterns = [
     path('gerenciar/<uuid:token>/editar/', GerenciarEditar, name='gerenciar_editar'),
     path('gerenciar/<uuid:token>/desativar/', GerenciarDesativar, name='gerenciar_desativar'),
     path('gerenciar/<uuid:token>/detalhes/', GerenciarDetalhes, name='gerenciar_detalhes'),
+    path('gerenciar/<uuid:token>/radsec/', GerenciarRadsecCert, name='gerenciar_radsec_cert'),
 ]
 

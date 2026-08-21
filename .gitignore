@@ -1,6 +1,12 @@
 # database
 /mariadb_data/
 
+# RadSec — CA privada e certificados. Tudo aqui é gerado por
+# coringa/radsec.py (o próprio openssl-ca.cnf é escrito a partir de um
+# template embutido no módulo) — nunca versionar chave privada nem
+# depender deste diretório sobreviver a um clone novo.
+/freeradius/certs/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

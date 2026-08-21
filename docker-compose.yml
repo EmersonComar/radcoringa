@@ -27,8 +27,15 @@ services:
     env_file:
       - .env
     ports:
-      - "1812:1812/tcp"
-      - "1813:1813/tcp"
+      - "2083:2083/tcp"
+    volumes:
+      # Bind mount, NÃO volume nomeado — de propósito. O Django (rodando no
+      # host, fora do Docker) assina os certificados de cliente direto em
+      # freeradius/certs/ (coringa/radsec.py, via manage.py radsec_bootstrap
+      # e os signals do Cliente). Um volume nomeado deixaria esse caminho
+      # inacessível ao host, gerido só pelo Docker — o container passaria a
+      # enxergar um diretório desconectado do que o Django está escrevendo.
+      - ./freeradius/certs:/etc/freeradius/certs
     depends_on:
       mariadb:
         condition: service_healthy

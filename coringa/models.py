@@ -7,6 +7,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
+from coringa import radsec
+
 def gerar_secret(tamanho=16):
     caracteres = string.ascii_letters + string.digits
     return ''.join(secrets.choice(caracteres) for _ in range(tamanho)) 
@@ -320,6 +322,18 @@ def sync_cliente_nas(sender, instance, **kwargs):
 @receiver(post_delete, sender=Cliente)
 def clean_leftover_nas_on_cliente_delete(sender, instance, **kwargs):
     Nas.objects.filter(shortname=instance.nome[:32]).delete()
+    radsec.revoke_client_cert(str(instance.management_token))
+
+@receiver(post_save, sender=Cliente)
+def sync_cliente_radsec_cert(sender, instance, **kwargs):
+    cn = str(instance.management_token)
+    try:
+        if instance.status == 'ativo':
+            radsec.issue_client_cert(cn)
+        else:
+            radsec.revoke_client_cert(cn)
+    except radsec.RadSecError as e:
+        print(f"Erro ao sincronizar certificado RadSec de {instance.nome}: {e}")
 
 @receiver(post_save, sender=ClienteIP)
 def sync_clienteip_save(sender, instance, **kwargs):

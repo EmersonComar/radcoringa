@@ -34,13 +34,29 @@
                 <p><strong>Data de Expiração:</strong> {{ cliente.data_expiracao }}</p>
                 {% if radius_server_ip %}
                 <hr>
-                <p><strong>Servidor RADIUS:</strong> <code>{{ radius_server_ip }}</code></p>
-                <p><strong>Porta autenticação:</strong> <code>1812/tcp</code></p>
-                <p><strong>Porta contabilidade:</strong> <code>1813/tcp</code></p>
+                <p><strong>Servidor RADIUS (RadSec/TLS):</strong> <code>{{ radius_server_ip }}</code></p>
+                <p><strong>Porta:</strong> <code>{{ radsec_port }}/tcp</code> — RADIUS over TLS</p>
                 <hr>
                 {% endif %}
                 <p><strong>Secret:</strong> <code>{{ cliente.secret }}</code></p>
                 <p class="mb-0"><strong>Observação:</strong> {{ cliente.observacao|default:"—" }}</p>
+            </div>
+        </div>
+
+        <div class="md-card md-card--elevated">
+            <div class="md-card__header md-card__header--secondary">
+                <h5 class="md-title-medium">
+                    <span class="material-symbols-outlined">shield_lock</span> Certificado RadSec
+                </h5>
+            </div>
+            <div class="md-card__body md-stack--sm">
+                {% if radsec_cert_disponivel %}
+                <a href="{% url 'gerenciar_radsec_cert' token=token %}" class="md-button md-button--filled md-button--full">
+                    <span class="material-symbols-outlined">download</span> Baixar certificado (.pem)
+                </a>
+                {% else %}
+                <span class="md-button md-button--filled md-flex-1 is-disabled">Certificado indisponível (provedor inativo ou CA ainda não configurada)</span>
+                {% endif %}
             </div>
         </div>
 
