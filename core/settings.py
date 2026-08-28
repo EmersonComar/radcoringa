@@ -9,14 +9,15 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
+
 import os
 from pathlib import Path
-from dotenv import load_dotenv
 
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -24,13 +25,13 @@ load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # Em produção, SECRET_KEY deve estar definida no .env — sem fallback intencional.
-SECRET_KEY = os.environ['SECRET_KEY']
+SECRET_KEY = os.environ["SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEBUG = os.getenv("DEBUG", "False") == "True"
 
 # Em produção: defina o domínio exato. Ex: ALLOWED_HOSTS=radcoringa.seudominio.com
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
 
 
 # Application definition
@@ -42,11 +43,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "coringa"
+    "coringa",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -78,22 +80,23 @@ WSGI_APPLICATION = "core.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-_db_host = os.getenv('DB_HOST', '127.0.0.1')
-if _db_host == 'mariadb':
+_db_host = os.getenv("DB_HOST", "127.0.0.1")
+if _db_host == "mariadb":
     import socket
+
     try:
-        socket.getaddrinfo('mariadb', None)
+        socket.getaddrinfo("mariadb", None)
     except socket.gaierror:
-        _db_host = '127.0.0.1'
+        _db_host = "127.0.0.1"
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.getenv('DB_NAME'),
-        'USER': os.getenv('DB_USER'),
-        'PASSWORD': os.getenv('DB_PASSWORD'),
-        'HOST': _db_host,
-        'PORT': os.getenv('DB_PORT'),
+    "default": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.getenv("DB_NAME"),
+        "USER": os.getenv("DB_USER"),
+        "PASSWORD": os.getenv("DB_PASSWORD"),
+        "HOST": _db_host,
+        "PORT": os.getenv("DB_PORT"),
     }
 }
 
@@ -133,35 +136,66 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Em DEBUG (dev/testes), usa o storage sem manifest do whitenoise — evita
+# depender de `collectstatic` já ter rodado (senão {% static %} levanta
+# "Missing staticfiles manifest entry" em qualquer `manage.py test`/
+# `runserver` novo). Em produção (DEBUG=False), usa a versão com manifest
+# (nomes com hash de conteúdo, cacheáveis para sempre) — o
+# docker-entrypoint.sh já roda `collectstatic` antes do gunicorn subir.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedStaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
 
 # Informa ao Django que está atrás de um proxy HTTPS
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Usa o host repassado pelo proxy
 USE_X_FORWARDED_HOST = True
 
 # Domínios confiáveis para requests CSRF (defina via env em produção)
 # Ex: CSRF_TRUSTED_ORIGINS=https://radcoringa.seudominio.com
-_csrf_origins = os.getenv('CSRF_TRUSTED_ORIGINS', '')
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(',') if o.strip()]
+_csrf_origins = os.getenv("CSRF_TRUSTED_ORIGINS", "")
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(",") if o.strip()]
 
 # IP do servidor RADIUS exibido nos detalhes do cliente
-RADIUS_SERVER_IP = os.getenv('RADIUS_SERVER_IP', '127.0.0.1')
+RADIUS_SERVER_IP = os.getenv("RADIUS_SERVER_IP", "127.0.0.1")
 
 # -------------------------------------------------------
 # RadSec (RADIUS sobre TLS, RFC 6614)
 # -------------------------------------------------------
 
-RADSEC_CERTS_DIR = BASE_DIR / 'freeradius' / 'certs'
+RADSEC_CERTS_DIR = BASE_DIR / "freeradius" / "certs"
 
 # Porta do listener RadSec (TCP+TLS) exibida nos detalhes do cliente.
-RADSEC_PORT = os.getenv('RADSEC_PORT', '2083')
+RADSEC_PORT = os.getenv("RADSEC_PORT", "2083")
 
 # Senha opcional da chave privada da CA (ca.key). Protege só a CA — nunca a
 # chave do servidor FreeRADIUS (server.pem), que o próprio FreeRADIUS lê
 # direto e não deve exigir senha (ver coringa/radsec.py). Deixe vazio para
 # manter a ca.key sem senha (comportamento anterior).
-RADSEC_CA_KEY_PASSWORD = os.getenv('RADSEC_CA_KEY_PASSWORD', '')
+RADSEC_CA_KEY_PASSWORD = os.getenv("RADSEC_CA_KEY_PASSWORD", "")
 
+# -------------------------------------------------------
+# Endurecimento de produção (atrás de TLS — Caddy no docker-compose.yml)
+# -------------------------------------------------------
+# Todos com default que preserva o comportamento anterior (sem TLS forçado)
+# quando a variável não é definida no .env.
 
+SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "False") == "True"
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "False") == "True"
+CSRF_COOKIE_SECURE = os.getenv("CSRF_COOKIE_SECURE", "False") == "True"
+SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "0"))
+
+# Duração da sessão de login (usada pelo /admin/), em segundos. Padrão: 8h.
+SESSION_COOKIE_AGE = int(os.getenv("SESSION_COOKIE_AGE", "28800"))

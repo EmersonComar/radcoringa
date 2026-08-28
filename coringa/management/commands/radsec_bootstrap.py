@@ -30,10 +30,12 @@ class Command(BaseCommand):
                 msg += " (ca.key cifrada com RADSEC_CA_KEY_PASSWORD)."
             self.stdout.write(self.style.SUCCESS(msg))
         elif senha_configurada and not cifrada_antes and radsec._ca_key_is_encrypted():
-            self.stdout.write(self.style.SUCCESS(
-                "ca.key existente foi cifrada agora com RADSEC_CA_KEY_PASSWORD "
-                "(certificados já emitidos continuam válidos)."
-            ))
+            self.stdout.write(
+                self.style.SUCCESS(
+                    "ca.key existente foi cifrada agora com RADSEC_CA_KEY_PASSWORD "
+                    "(certificados já emitidos continuam válidos)."
+                )
+            )
         else:
             self.stdout.write("CA e certificado do servidor já existiam — nada a fazer.")
 
@@ -45,8 +47,6 @@ class Command(BaseCommand):
                 emitidos += 1
 
         if emitidos:
-            self.stdout.write(self.style.SUCCESS(
-                f"Certificado de cliente emitido para {emitidos} provedor(es)."
-            ))
+            self.stdout.write(self.style.SUCCESS(f"Certificado de cliente emitido para {emitidos} provedor(es)."))
         else:
             self.stdout.write("Todos os provedores já tinham certificado de cliente.")

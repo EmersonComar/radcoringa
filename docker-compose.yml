@@ -10,7 +10,7 @@ services:
       MARIADB_ROOT_HOST: "%"
     command: --skip-ssl
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./freeradius/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
@@ -29,16 +29,50 @@ services:
     ports:
       - "2083:2083/tcp"
     volumes:
-      # Bind mount, NÃO volume nomeado — de propósito. O Django (rodando no
-      # host, fora do Docker) assina os certificados de cliente direto em
+      # Bind mount, NÃO volume nomeado — de propósito. O Django (container
+      # `web` abaixo) assina os certificados de cliente direto em
       # freeradius/certs/ (coringa/radsec.py, via manage.py radsec_bootstrap
       # e os signals do Cliente). Um volume nomeado deixaria esse caminho
-      # inacessível ao host, gerido só pelo Docker — o container passaria a
-      # enxergar um diretório desconectado do que o Django está escrevendo.
+      # inacessível ao host/ao outro container — os dois precisam enxergar
+      # exatamente os mesmos arquivos.
       - ./freeradius/certs:/etc/freeradius/certs
     depends_on:
       mariadb:
         condition: service_healthy
 
+  web:
+    build: .
+    container_name: radcoringa-web
+    env_file:
+      - .env
+    volumes:
+      # Mesmo host path do bind mount do freeradius acima — é assim que o
+      # certificado emitido/revogado aqui dentro (coringa/radsec.py) chega
+      # até o FreeRADIUS.
+      - ./freeradius/certs:/app/freeradius/certs
+      # Necessário para coringa/models.py reiniciar o container
+      # radcoringa-radius (trigger_nas_reload) sempre que a tabela `nas`
+      # muda. docker-entrypoint.sh ajusta o grupo do socket em runtime para
+      # o usuário sem privilégios da imagem conseguir falar com ele.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    container_name: radcoringa-caddy
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+
 volumes:
   mariadb_data:
+  caddy_data:

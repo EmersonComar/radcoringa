@@ -1,0 +1,10 @@
+title = "radcoringa gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+  regexes = [
+    '''ANbsY3HW9C9WtRuuCbC4ncUywTEyskfE4LpTemHocCHduVnRWeexuWJpsFyFbNLCvWq9XpJvjTdxR9yxpsCpjR4uzkAjsAWdLPed''',
+    '''LYFpMvgYXMLCHj3kKyHpaAEWwLzxqVTPUrsENjobeJFCizMHKd''',
+  ]

@@ -2,30 +2,30 @@
 {% block title %}RADCoringa - Logs AAA{% endblock %}
 
 {% block content %}
-<div class="md-flex md-flex-between md-flex-center mb-4 gap-2">
-    <h2 class="md-title-large">Histórico de Logs AAA</h2>
+<div class="ui-flex ui-flex-between ui-flex-center mb-4 gap-2">
+    <h2 class="ui-title-1">Histórico de Logs AAA</h2>
     {% if cliente_filtrado %}
-    <a href="?export=csv&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}" class="md-button md-button--filled md-button--success">
+    <a href="?export=csv&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}" class="ui-button ui-button--filled ui-button--success">
         <span class="material-symbols-outlined">download</span> Exportar CSV
     </a>
     {% endif %}
 </div>
 
 <!-- Filtros -->
-<div class="md-card md-card--elevated mb-6">
-    <div class="md-card__header">
-        <h6 class="md-title-small">Filtros de Busca</h6>
+<div class="ui-card ui-card--elevated mb-6">
+    <div class="ui-card__header">
+        <h6 class="ui-subheadline">Filtros de Busca</h6>
     </div>
-    <div class="md-card__body">
-        <form method="GET" action="" class="md-stack">
-            <div class="md-field-grid">
+    <div class="ui-card__body">
+        <form method="GET" action="" class="ui-stack">
+            <div class="ui-field-grid">
                 <div>
-                    <div class="md-field {% if uuid_invalido %}md-field--error{% elif cliente_filtrado %}md-field--success{% endif %} md-field--filled">
-                        <input type="text" name="uuid" id="uuid" class="md-field__input"
+                    <div class="ui-field {% if uuid_invalido %}ui-field--error{% elif cliente_filtrado %}ui-field--success{% endif %}">
+                        <label for="uuid" class="ui-field__label">UUID do Link de Gerenciamento</label>
+                        <input type="text" name="uuid" id="uuid" class="ui-field__input"
                                value="{{ filtered_uuid|default:'' }}">
-                        <label for="uuid" class="md-field__label">UUID do Link de Gerenciamento</label>
                     </div>
-                    <div class="md-field__supporting">
+                    <div class="ui-field__supporting">
                         {% if uuid_invalido %}
                             UUID inválido ou não encontrado. Verifique o link de gerenciamento.
                         {% elif cliente_filtrado %}
@@ -36,17 +36,18 @@
                     </div>
                 </div>
 
-                <div class="md-field md-field--filled">
-                    <select name="log_type" id="log_type" class="md-field__select">
+                <div class="ui-field">
+                    <label for="log_type" class="ui-field__label">Tipo de Log</label>
+                    <select name="log_type" id="log_type" class="ui-field__select">
                         <option value="ambos" {% if filtered_log_type == "ambos" %}selected{% endif %}>Ambos</option>
                         <option value="auth" {% if filtered_log_type == "auth" %}selected{% endif %}>Autenticação</option>
                         <option value="acct" {% if filtered_log_type == "acct" %}selected{% endif %}>Contabilidade</option>
                     </select>
-                    <label for="log_type" class="md-field__label">Tipo de Log</label>
                 </div>
 
-                <div class="md-field md-field--filled">
-                    <select name="status" id="status" class="md-field__select">
+                <div class="ui-field">
+                    <label for="status" class="ui-field__label">Status/Resposta</label>
+                    <select name="status" id="status" class="ui-field__select">
                         <option value="">-- Todos --</option>
                         <optgroup label="Autenticação">
                             <option value="Access-Accept" {% if filtered_status == "Access-Accept" %}selected{% endif %}>Access-Accept</option>
@@ -57,38 +58,37 @@
                             <option value="Acct-Stop" {% if filtered_status == "Acct-Stop" %}selected{% endif %}>Desconectado (Acct-Stop)</option>
                         </optgroup>
                     </select>
-                    <label for="status" class="md-field__label">Status/Resposta</label>
                 </div>
 
-                <div class="md-field md-field--filled">
-                    <input type="text" name="username" id="username" class="md-field__input" value="{{ filtered_username|default:'' }}">
-                    <label for="username" class="md-field__label">Usuário (Username)</label>
+                <div class="ui-field">
+                    <label for="username" class="ui-field__label">Usuário (Username)</label>
+                    <input type="text" name="username" id="username" class="ui-field__input" value="{{ filtered_username|default:'' }}">
                 </div>
 
-                <div class="md-field md-field--filled">
-                    <input type="datetime-local" name="data_inicio" id="data_inicio" class="md-field__input" value="{{ filtered_data_inicio|default:'' }}">
-                    <label for="data_inicio" class="md-field__label">Data Início</label>
+                <div class="ui-field">
+                    <label for="data_inicio" class="ui-field__label">Data Início</label>
+                    <input type="datetime-local" name="data_inicio" id="data_inicio" class="ui-field__input" value="{{ filtered_data_inicio|default:'' }}">
                 </div>
 
-                <div class="md-field md-field--filled">
-                    <input type="datetime-local" name="data_fim" id="data_fim" class="md-field__input" value="{{ filtered_data_fim|default:'' }}">
-                    <label for="data_fim" class="md-field__label">Data Fim</label>
+                <div class="ui-field">
+                    <label for="data_fim" class="ui-field__label">Data Fim</label>
+                    <input type="datetime-local" name="data_fim" id="data_fim" class="ui-field__input" value="{{ filtered_data_fim|default:'' }}">
                 </div>
             </div>
 
-            <div class="md-flex md-flex-end gap-2">
-                <a href="{% url 'logs_aaa' %}" class="md-button md-button--outlined">Limpar Filtros</a>
-                <button type="submit" class="md-button md-button--filled">Filtrar</button>
+            <div class="ui-flex ui-flex-end gap-2">
+                <a href="{% url 'logs_aaa' %}" class="ui-button ui-button--outlined">Limpar Filtros</a>
+                <button type="submit" class="ui-button ui-button--filled">Filtrar</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- Tabela de Resultados -->
-<div class="md-card md-card--elevated">
-    <div class="md-card__body md-card__body--flush">
-        <div class="md-table-wrapper">
-            <table class="md-table">
+<div class="ui-card ui-card--elevated">
+    <div class="ui-card__body ui-card__body--flush">
+        <div class="ui-table-wrapper">
+            <table class="ui-table">
                 <thead>
                     <tr>
                         <th>Data/Hora</th>
@@ -97,31 +97,31 @@
                         <th>Usuário</th>
                         <th>Senha/IP Concedido</th>
                         <th>IP do NAS (CCR)</th>
-                        <th>Status/Resposta</th>
+                        <th class="text-center">Status/Resposta</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for log in logs %}
                     <tr>
                         <td>{{ log.date|date:"d/m/Y H:i:s" }}</td>
-                        <td><span class="md-chip {% if log.is_auth %}md-chip--primary{% else %}md-chip--neutral{% endif %}">{{ log.tipo }}</span></td>
+                        <td><span class="ui-chip {% if log.is_auth %}ui-chip--primary{% else %}ui-chip--neutral{% endif %}">{{ log.tipo }}</span></td>
                         <td class="text-break">{{ log.cliente_nome }}</td>
                         <td class="text-break">{{ log.username }}</td>
                         <td>
                             {% if log.is_auth %}<code>{{ log.detalhe }}</code>{% else %}{{ log.detalhe }}{% endif %}
                         </td>
                         <td>{{ log.nas_ip }}</td>
-                        <td>
-                            <span class="md-chip
-                                {% if log.status == 'Access-Accept' %}md-chip--success
-                                {% elif log.status == 'Access-Reject' %}md-chip--error
-                                {% elif 'Acct-Active' in log.status %}md-chip--primary
-                                {% else %}md-chip--neutral{% endif %}">{{ log.status }}</span>
+                        <td class="text-center">
+                            <span class="ui-chip
+                                {% if log.status == 'Access-Accept' %}ui-chip--success
+                                {% elif log.status == 'Access-Reject' %}ui-chip--error
+                                {% elif 'Acct-Active' in log.status %}ui-chip--primary
+                                {% else %}ui-chip--neutral{% endif %}">{{ log.status }}</span>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted" style="padding: var(--md-sys-spacing-8) 0;">Nenhum registro de log encontrado para os filtros selecionados.</td>
+                        <td colspan="7" class="text-center text-muted" style="padding: var(--ui-spacing-8) 0;">Nenhum registro de log encontrado para os filtros selecionados.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -129,27 +129,27 @@
         </div>
 
         {% if logs.has_other_pages %}
-        <div class="md-card__footer md-flex md-flex-end">
+        <div class="ui-card__footer ui-flex ui-flex-end">
             <nav aria-label="Navegação de página">
-                <ul class="md-pagination">
+                <ul class="ui-pagination">
                     {% if logs.has_previous %}
-                    <li><a class="md-pagination__link" href="?page={{ logs.previous_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Anterior</a></li>
+                    <li><a class="ui-pagination__link" href="?page={{ logs.previous_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Anterior</a></li>
                     {% else %}
-                    <li><span class="md-pagination__link is-disabled">Anterior</span></li>
+                    <li><span class="ui-pagination__link is-disabled">Anterior</span></li>
                     {% endif %}
 
                     {% for i in logs.paginator.page_range %}
                         {% if logs.number == i %}
-                        <li><span class="md-pagination__link is-active" aria-current="page">{{ i }}</span></li>
+                        <li><span class="ui-pagination__link is-active" aria-current="page">{{ i }}</span></li>
                         {% else %}
-                        <li><a class="md-pagination__link" href="?page={{ i }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">{{ i }}</a></li>
+                        <li><a class="ui-pagination__link" href="?page={{ i }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">{{ i }}</a></li>
                         {% endif %}
                     {% endfor %}
 
                     {% if logs.has_next %}
-                    <li><a class="md-pagination__link" href="?page={{ logs.next_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Próxima</a></li>
+                    <li><a class="ui-pagination__link" href="?page={{ logs.next_page_number }}&uuid={{ filtered_uuid }}{% if filtered_data_inicio %}&data_inicio={{ filtered_data_inicio }}{% endif %}{% if filtered_data_fim %}&data_fim={{ filtered_data_fim }}{% endif %}{% if filtered_status %}&status={{ filtered_status }}{% endif %}{% if filtered_username %}&username={{ filtered_username }}{% endif %}{% if filtered_log_type %}&log_type={{ filtered_log_type }}{% endif %}">Próxima</a></li>
                     {% else %}
-                    <li><span class="md-pagination__link is-disabled">Próxima</span></li>
+                    <li><span class="ui-pagination__link is-disabled">Próxima</span></li>
                     {% endif %}
                 </ul>
             </nav>

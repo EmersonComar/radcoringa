@@ -4,9 +4,9 @@
 {% block content %}
 
 {# ─── Aviso de token (primeira visita após cadastro) ─── #}
-<div class="md-banner md-banner--warning mb-6">
-    <span class="material-symbols-outlined md-banner__icon">key</span>
-    <div class="md-banner__body">
+<div class="ui-banner ui-banner--warning mb-6">
+    <span class="material-symbols-outlined ui-banner__icon">key</span>
+    <div class="ui-banner__body">
         <strong>Salve este link de gerenciamento!</strong><br>
         Este é o <strong>único acesso</strong> para editar ou desativar o cadastro de
         <strong>{{ cliente.nome }}</strong>. Ele não será exibido novamente.
@@ -14,22 +14,22 @@
             <code class="text-break">{{ request.build_absolute_uri }}</code>
         </div>
     </div>
-    <button type="button" class="md-icon-button md-banner__close" data-md-dismiss aria-label="Fechar">
+    <button type="button" class="ui-icon-button ui-banner__close" data-ui-dismiss aria-label="Fechar">
         <span class="material-symbols-outlined">close</span>
     </button>
 </div>
 
-<div class="md-grid-2">
-    <div class="md-stack">
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header md-card__header--primary">
-                <h5 class="md-title-medium">Informações do Cadastro</h5>
-                <span class="md-chip
-                    {% if cliente.status == 'ativo' %}md-chip--success
-                    {% elif cliente.status == 'inativo' %}md-chip--error
-                    {% else %}md-chip--warning{% endif %}">{{ cliente.status }}</span>
+<div class="ui-grid-2">
+    <div class="ui-stack">
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header">
+                <h5 class="ui-headline">Informações do Cadastro</h5>
+                <span class="ui-chip
+                    {% if cliente.status == 'ativo' %}ui-chip--success
+                    {% elif cliente.status == 'inativo' %}ui-chip--error
+                    {% else %}ui-chip--warning{% endif %}">{{ cliente.status }}</span>
             </div>
-            <div class="md-card__body md-stack--sm">
+            <div class="ui-card__body ui-stack--sm">
                 <p><strong>Nome:</strong> {{ cliente.nome }}</p>
                 <p><strong>Data de Expiração:</strong> {{ cliente.data_expiracao }}</p>
                 {% if radius_server_ip %}
@@ -43,72 +43,72 @@
             </div>
         </div>
 
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header md-card__header--secondary">
-                <h5 class="md-title-medium">
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header ui-card__header--secondary">
+                <h5 class="ui-headline">
                     <span class="material-symbols-outlined">shield_lock</span> Certificado RadSec
                 </h5>
             </div>
-            <div class="md-card__body md-stack--sm">
+            <div class="ui-card__body ui-stack--sm">
                 {% if radsec_cert_disponivel %}
-                <a href="{% url 'gerenciar_radsec_cert' token=token %}" class="md-button md-button--filled md-button--full">
+                <a href="{% url 'gerenciar_radsec_cert' token=token %}" class="ui-button ui-button--filled ui-button--full">
                     <span class="material-symbols-outlined">download</span> Baixar certificado (.pem)
                 </a>
                 {% else %}
-                <span class="md-button md-button--filled md-flex-1 is-disabled">Certificado indisponível (provedor inativo ou CA ainda não configurada)</span>
+                <span class="ui-button ui-button--filled ui-flex-1 is-disabled">Certificado indisponível (provedor inativo ou CA ainda não configurada)</span>
                 {% endif %}
             </div>
         </div>
 
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header md-card__header--secondary">
-                <h5 class="md-title-medium">IPs Associados</h5>
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header ui-card__header--secondary">
+                <h5 class="ui-headline">IPs Associados</h5>
             </div>
-            <div class="md-card__body md-card__body--flush">
-                <ul class="md-list">
+            <div class="ui-card__body ui-card__body--flush">
+                <ul class="ui-list">
                     {% for ip in ips %}
-                    <li class="md-list__item"><code>{{ ip.endereco_ip }}</code></li>
+                    <li class="ui-list__item"><code>{{ ip.endereco_ip }}</code></li>
                     {% empty %}
-                    <li class="md-list__item md-list__item--muted">Nenhum IP associado</li>
+                    <li class="ui-list__item ui-list__item--muted">Nenhum IP associado</li>
                     {% endfor %}
                 </ul>
             </div>
         </div>
     </div>
 
-    <div class="md-stack">
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header md-card__header--primary">
-                <h5 class="md-title-medium">Ações</h5>
+    <div class="ui-stack">
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header">
+                <h5 class="ui-headline">Ações</h5>
             </div>
-            <div class="md-card__body md-flex md-flex-wrap gap-3">
-                <a href="{% url 'gerenciar_editar' token=token %}" class="md-button md-button--tonal md-flex-1">
+            <div class="ui-card__body ui-flex ui-flex-wrap gap-3">
+                <a href="{% url 'gerenciar_editar' token=token %}" class="ui-button ui-button--tonal ui-flex-1">
                     <span class="material-symbols-outlined">edit</span> Editar cadastro
                 </a>
 
                 {% if cliente.status == 'ativo' %}
                 <form method="post" action="{% url 'gerenciar_desativar' token=token %}"
-                      class="md-flex-1"
+                      class="ui-flex-1"
                       onsubmit="return confirm('Tem certeza que deseja desativar {{ cliente.nome }}?');">
                     {% csrf_token %}
-                    <button type="submit" class="md-button md-button--filled md-button--error md-button--full">
+                    <button type="submit" class="ui-button ui-button--filled ui-button--error ui-button--full">
                         <span class="material-symbols-outlined">block</span> Desativar
                     </button>
                 </form>
                 {% else %}
-                <span class="md-button md-button--filled md-flex-1 is-disabled">Cliente inativo/expirado</span>
+                <span class="ui-button ui-button--filled ui-flex-1 is-disabled">Cliente inativo/expirado</span>
                 {% endif %}
             </div>
         </div>
 
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header">
-                <h5 class="md-title-medium">
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header">
+                <h5 class="ui-headline">
                     <span class="material-symbols-outlined">link</span> Link de visualização de detalhes
                 </h5>
             </div>
-            <div class="md-card__body">
-                <p class="md-body-small text-muted mb-2">
+            <div class="ui-card__body">
+                <p class="ui-footnote text-muted mb-2">
                     Este link permite visualizar os detalhes e logs do seu concentrador. Compartilhe apenas com pessoas de confiança:
                 </p>
                 <code class="text-break">{% url 'gerenciar_detalhes' token %}</code>

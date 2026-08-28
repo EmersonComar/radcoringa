@@ -3,17 +3,17 @@
 
 {% block content %}
 <div class="mb-4">
-    <a href="/" class="md-button md-button--outlined">
+    <a href="/" class="ui-button ui-button--outlined">
         <span class="material-symbols-outlined">arrow_back</span> Voltar para o Início
     </a>
 </div>
 
-<div class="md-grid-2">
-    <div class="md-card md-card--elevated" style="align-self: start;">
-        <div class="md-card__header">
-            <h5 class="md-title-medium">Informações do Cliente</h5>
+<div class="ui-grid-2">
+    <div class="ui-card ui-card--elevated" style="align-self: start;">
+        <div class="ui-card__header">
+            <h5 class="ui-headline">Informações do Cliente</h5>
         </div>
-        <div class="md-card__body md-stack--sm">
+        <div class="ui-card__body ui-stack--sm">
             <p><strong>Nome:</strong> {{ cliente.nome }}</p>
             <p><strong>Data de Expiração:</strong> {{ cliente.data_expiracao }}</p>
             <p><strong>Status:</strong> <span>{{ cliente.status}}</span></p>
@@ -21,23 +21,31 @@
             <p><strong>Servidor RADIUS (RadSec/TLS):</strong> <code>{{ radius_server_ip }}</code></p>
             <p><strong>Porta:</strong> <code>{{ radsec_port }}/tcp</code></p>
             {% endif %}
-            <p><strong>Secret:</strong> <span>{{ cliente.secret }}</span></p>
             <p><strong>Data de Cadastro:</strong> {{ cliente.data_cadastro }}</p>
-            <p class="mb-0"><strong>Observação</strong> {{ cliente.observacao }}</p>
+            <p class="mb-0"><strong>Observação</strong> {{ cliente.observacao|default:"—" }}</p>
+        </div>
+        <div class="ui-card__footer">
+            <div class="ui-flex ui-flex-between ui-flex-center mb-2">
+                <span class="ui-subheadline">Secret</span>
+                <button type="button" class="ui-icon-button" data-ui-copy="#detalhes-secret" aria-label="Copiar secret" title="Copiar">
+                    <span class="material-symbols-outlined">content_copy</span>
+                </button>
+            </div>
+            <p id="detalhes-secret" class="mb-0"><code>{{ cliente.secret }}</code></p>
         </div>
     </div>
 
-    <div class="md-stack">
-        <div class="md-card md-card--elevated">
-            <div class="md-card__header">
-                <h5 class="md-title-medium">IP's do Cliente</h5>
+    <div class="ui-stack">
+        <div class="ui-card ui-card--elevated">
+            <div class="ui-card__header">
+                <h5 class="ui-headline">IP's do Cliente</h5>
             </div>
-            <div class="md-card__body md-card__body--flush">
-                <ul class="md-list">
+            <div class="ui-card__body ui-card__body--flush">
+                <ul class="ui-list">
                     {% for ip in ips %}
-                    <li class="md-list__item">{{ ip.endereco_ip }}</li>
+                    <li class="ui-list__item">{{ ip.endereco_ip }}</li>
                     {% empty %}
-                    <li class="md-list__item md-list__item--muted">Nenhum IP associado</li>
+                    <li class="ui-list__item ui-list__item--muted">Nenhum IP associado</li>
                     {% endfor %}
                 </ul>
             </div>
@@ -46,13 +54,13 @@
 </div>
 
 <div class="mt-6">
-    <div class="md-card md-card--elevated">
-        <div class="md-card__header">
-            <h5 class="md-title-medium">Logs Recentes do Provedor (Autenticação e Contabilidade)</h5>
+    <div class="ui-card ui-card--elevated">
+        <div class="ui-card__header">
+            <h5 class="ui-headline">Logs Recentes do Provedor (Autenticação e Contabilidade)</h5>
         </div>
-        <div class="md-card__body md-card__body--flush">
-            <div class="md-table-wrapper">
-                <table class="md-table">
+        <div class="ui-card__body ui-card__body--flush">
+            <div class="ui-table-wrapper">
+                <table class="ui-table">
                     <thead>
                         <tr>
                             <th>Data/Hora</th>
@@ -67,23 +75,23 @@
                         {% for log in logs %}
                         <tr>
                             <td>{{ log.date|date:"d/m/Y H:i:s" }}</td>
-                            <td><span class="md-chip {% if log.is_auth %}md-chip--primary{% else %}md-chip--neutral{% endif %}">{{ log.tipo }}</span></td>
+                            <td><span class="ui-chip {% if log.is_auth %}ui-chip--primary{% else %}ui-chip--neutral{% endif %}">{{ log.tipo }}</span></td>
                             <td>{{ log.username }}</td>
                             <td>
                                 {% if log.is_auth %}<code>{{ log.detalhe }}</code>{% else %}{{ log.detalhe }}{% endif %}
                             </td>
                             <td>{{ log.nas_ip }}</td>
                             <td>
-                                <span class="md-chip
-                                    {% if log.status == 'Access-Accept' %}md-chip--success
-                                    {% elif log.status == 'Access-Reject' %}md-chip--error
-                                    {% elif 'Acct-Active' in log.status %}md-chip--primary
-                                    {% else %}md-chip--neutral{% endif %}">{{ log.status }}</span>
+                                <span class="ui-chip
+                                    {% if log.status == 'Access-Accept' %}ui-chip--success
+                                    {% elif log.status == 'Access-Reject' %}ui-chip--error
+                                    {% elif 'Acct-Active' in log.status %}ui-chip--primary
+                                    {% else %}ui-chip--neutral{% endif %}">{{ log.status }}</span>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" class="text-center text-muted" style="padding: var(--md-sys-spacing-8) 0;">
+                            <td colspan="6" class="text-center text-muted" style="padding: var(--ui-spacing-8) 0;">
                                 Nenhum log de autenticação ou contabilidade encontrado para os IPs deste cliente.
                             </td>
                         </tr>
@@ -93,27 +101,27 @@
             </div>
 
             {% if logs.has_other_pages %}
-            <div class="md-card__footer md-flex md-flex-end">
+            <div class="ui-card__footer ui-flex ui-flex-end">
                 <nav aria-label="Navegação de página">
-                    <ul class="md-pagination">
+                    <ul class="ui-pagination">
                         {% if logs.has_previous %}
-                        <li><a class="md-pagination__link" href="?page={{ logs.previous_page_number }}">Anterior</a></li>
+                        <li><a class="ui-pagination__link" href="?page={{ logs.previous_page_number }}">Anterior</a></li>
                         {% else %}
-                        <li><span class="md-pagination__link is-disabled">Anterior</span></li>
+                        <li><span class="ui-pagination__link is-disabled">Anterior</span></li>
                         {% endif %}
 
                         {% for i in logs.paginator.page_range %}
                             {% if logs.number == i %}
-                            <li><span class="md-pagination__link is-active" aria-current="page">{{ i }}</span></li>
+                            <li><span class="ui-pagination__link is-active" aria-current="page">{{ i }}</span></li>
                             {% else %}
-                            <li><a class="md-pagination__link" href="?page={{ i }}">{{ i }}</a></li>
+                            <li><a class="ui-pagination__link" href="?page={{ i }}">{{ i }}</a></li>
                             {% endif %}
                         {% endfor %}
 
                         {% if logs.has_next %}
-                        <li><a class="md-pagination__link" href="?page={{ logs.next_page_number }}">Próxima</a></li>
+                        <li><a class="ui-pagination__link" href="?page={{ logs.next_page_number }}">Próxima</a></li>
                         {% else %}
-                        <li><span class="md-pagination__link is-disabled">Próxima</span></li>
+                        <li><span class="ui-pagination__link is-disabled">Próxima</span></li>
                         {% endif %}
                     </ul>
                 </nav>

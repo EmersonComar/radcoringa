@@ -23,6 +23,7 @@ provedor está conectando em cada sessão TLS (ver `TLS-Client-Cert-Common-
 Name` no `authorize`). Nunca reaproveite CN entre clientes.
 """
 
+import contextlib
 import os
 import subprocess
 from pathlib import Path
@@ -159,12 +160,14 @@ def _run(args):
     if password:
         env[_CA_KEY_PASSWORD_ENV] = password
     result = subprocess.run(
-        args, cwd=_certs_dir(), capture_output=True, text=True, env=env,
+        args,
+        cwd=_certs_dir(),
+        capture_output=True,
+        text=True,
+        env=env,
     )
     if result.returncode != 0:
-        raise RadSecError(
-            f"Falha ao executar {' '.join(args)}: {result.stderr.strip()}"
-        )
+        raise RadSecError(f"Falha ao executar {' '.join(args)}: {result.stderr.strip()}")
     return result
 
 
@@ -190,17 +193,34 @@ def _generate_ca_key():
     if not _ca_key_password():
         _genrsa("ca.key", 4096)
         return
-    _run([
-        "openssl", "genrsa", "-aes256",
-        "-passout", f"env:{_CA_KEY_PASSWORD_ENV}",
-        "-out", "ca.key", "4096",
-    ])
-    _run([
-        "openssl", "rsa", "-traditional", "-aes256",
-        "-passin", f"env:{_CA_KEY_PASSWORD_ENV}",
-        "-passout", f"env:{_CA_KEY_PASSWORD_ENV}",
-        "-in", "ca.key", "-out", "ca.key",
-    ])
+    _run(
+        [
+            "openssl",
+            "genrsa",
+            "-aes256",
+            "-passout",
+            f"env:{_CA_KEY_PASSWORD_ENV}",
+            "-out",
+            "ca.key",
+            "4096",
+        ]
+    )
+    _run(
+        [
+            "openssl",
+            "rsa",
+            "-traditional",
+            "-aes256",
+            "-passin",
+            f"env:{_CA_KEY_PASSWORD_ENV}",
+            "-passout",
+            f"env:{_CA_KEY_PASSWORD_ENV}",
+            "-in",
+            "ca.key",
+            "-out",
+            "ca.key",
+        ]
+    )
 
 
 def _fix_permissions():
@@ -252,22 +272,45 @@ def bootstrap_ca_and_server(server_ip=None, days_ca=3650, days_server=1825):
     if not _ca_bootstrapped():
         _generate_ca_key()
         os.chmod(certs_dir / "ca.key", 0o600)
-        _run([
-            "openssl", "req", "-config", CNF_NAME, "-new", "-x509",
-            "-key", "ca.key", "-out", "ca.pem", "-days", str(days_ca),
-            "-extensions", "v3_ca",
-        ] + _passin_args())
+        _run(
+            [
+                "openssl",
+                "req",
+                "-config",
+                CNF_NAME,
+                "-new",
+                "-x509",
+                "-key",
+                "ca.key",
+                "-out",
+                "ca.pem",
+                "-days",
+                str(days_ca),
+                "-extensions",
+                "v3_ca",
+            ]
+            + _passin_args()
+        )
         created_something = True
     elif _ca_key_password() and not _ca_key_is_encrypted():
         # ca.key já existia sem senha e uma senha acabou de ser configurada
         # (RADSEC_CA_KEY_PASSWORD) — cifra em cima da chave existente, sem
         # invalidar o ca.pem nem nenhum certificado já emitido por ela (o
         # conteúdo matemático da chave não muda, só a proteção em disco).
-        _run([
-            "openssl", "rsa", "-traditional", "-aes256",
-            "-passout", f"env:{_CA_KEY_PASSWORD_ENV}",
-            "-in", "ca.key", "-out", "ca.key",
-        ])
+        _run(
+            [
+                "openssl",
+                "rsa",
+                "-traditional",
+                "-aes256",
+                "-passout",
+                f"env:{_CA_KEY_PASSWORD_ENV}",
+                "-in",
+                "ca.key",
+                "-out",
+                "ca.key",
+            ]
+        )
         os.chmod(certs_dir / "ca.key", 0o600)
 
     if not _server_bootstrapped():
@@ -275,18 +318,39 @@ def bootstrap_ca_and_server(server_ip=None, days_ca=3650, days_server=1825):
         _genrsa("server.key", 2048)
         os.chmod(certs_dir / "server.key", 0o600)
         req_args = [
-            "openssl", "req", "-config", CNF_NAME, "-new",
-            "-key", "server.key", "-out", "server.csr",
-            "-subj", "/O=RADCoringa/OU=RadSec Server/CN=radcoringa-radius",
+            "openssl",
+            "req",
+            "-config",
+            CNF_NAME,
+            "-new",
+            "-key",
+            "server.key",
+            "-out",
+            "server.csr",
+            "-subj",
+            "/O=RADCoringa/OU=RadSec Server/CN=radcoringa-radius",
         ]
         if server_ip:
             req_args += ["-addext", f"subjectAltName=IP:{server_ip}"]
         _run(req_args)
-        _run([
-            "openssl", "ca", "-config", CNF_NAME, "-batch",
-            "-days", str(days_server), "-extensions", "server_ext",
-            "-in", "server.csr", "-out", "server.crt",
-        ] + _passin_args())
+        _run(
+            [
+                "openssl",
+                "ca",
+                "-config",
+                CNF_NAME,
+                "-batch",
+                "-days",
+                str(days_server),
+                "-extensions",
+                "server_ext",
+                "-in",
+                "server.csr",
+                "-out",
+                "server.crt",
+            ]
+            + _passin_args()
+        )
         (certs_dir / "server.csr").unlink(missing_ok=True)
         # Ordem importa: certificado primeiro, chave depois — é assim que o
         # cert de demonstração do próprio FreeRADIUS vem montado, e a
@@ -322,8 +386,7 @@ def issue_client_cert(cn: str, org_unit="RadSec Client", days=1825):
     """
     if not ca_and_server_ready():
         raise RadSecError(
-            "CA/certificado do servidor ainda não foram gerados — rode "
-            "`manage.py radsec_bootstrap` primeiro."
+            "CA/certificado do servidor ainda não foram gerados — rode `manage.py radsec_bootstrap` primeiro."
         )
     if client_cert_exists(cn):
         return
@@ -334,16 +397,39 @@ def issue_client_cert(cn: str, org_unit="RadSec Client", days=1825):
     crt_rel = f"clients/{cn}.crt"
 
     _genrsa(key_rel, 2048)
-    _run([
-        "openssl", "req", "-config", CNF_NAME, "-new",
-        "-key", key_rel, "-out", csr_rel,
-        "-subj", f"/O=RADCoringa/OU={org_unit}/CN={cn}",
-    ])
-    _run([
-        "openssl", "ca", "-config", CNF_NAME, "-batch",
-        "-days", str(days), "-extensions", "client_ext",
-        "-in", csr_rel, "-out", crt_rel,
-    ] + _passin_args())
+    _run(
+        [
+            "openssl",
+            "req",
+            "-config",
+            CNF_NAME,
+            "-new",
+            "-key",
+            key_rel,
+            "-out",
+            csr_rel,
+            "-subj",
+            f"/O=RADCoringa/OU={org_unit}/CN={cn}",
+        ]
+    )
+    _run(
+        [
+            "openssl",
+            "ca",
+            "-config",
+            CNF_NAME,
+            "-batch",
+            "-days",
+            str(days),
+            "-extensions",
+            "client_ext",
+            "-in",
+            csr_rel,
+            "-out",
+            crt_rel,
+        ]
+        + _passin_args()
+    )
     (clients_dir / f"{cn}.csr").unlink(missing_ok=True)
     os.chmod(clients_dir / f"{cn}.key", 0o600)
     os.chmod(clients_dir / f"{cn}.crt", 0o600)
@@ -354,10 +440,8 @@ def revoke_client_cert(cn: str):
     `cn`. Seguro chamar mesmo se o certificado nunca foi emitido."""
     key_path, crt_path = _client_paths(cn)
     if crt_path.exists() and ca_and_server_ready():
-        try:
+        with contextlib.suppress(RadSecError):
             _run(["openssl", "ca", "-config", CNF_NAME, "-revoke", f"clients/{cn}.crt"] + _passin_args())
-        except RadSecError:
-            pass
         generate_crl()
     key_path.unlink(missing_ok=True)
     crt_path.unlink(missing_ok=True)

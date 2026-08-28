@@ -1,78 +1,120 @@
+/* Tokens de design — Apple Human Interface Guidelines.
+   Valores oficiais publicados pela Apple (cores de sistema), não gerados
+   algoritmicamente — por isso este arquivo é escrito à mão, sem script de
+   geração (diferente da fase MD3 anterior). */
+
 :root {
-  --md-sys-color-primary: #004AF2;
-  --md-sys-color-on-primary: #FFFFFF;
-  --md-sys-color-primary-container: #DDE1FF;
-  --md-sys-color-on-primary-container: #0037BA;
-  --md-sys-color-secondary: #5E5A7D;
-  --md-sys-color-on-secondary: #FFFFFF;
-  --md-sys-color-secondary-container: #E4DFFF;
-  --md-sys-color-on-secondary-container: #474364;
-  --md-sys-color-tertiary: #695586;
-  --md-sys-color-on-tertiary: #FFFFFF;
-  --md-sys-color-tertiary-container: #EDDCFF;
-  --md-sys-color-on-tertiary-container: #513D6D;
-  --md-sys-color-error: #BA1A1A;
-  --md-sys-color-on-error: #FFFFFF;
-  --md-sys-color-error-container: #FFDAD6;
-  --md-sys-color-on-error-container: #93000A;
-  --md-sys-color-background: #FBF8FF;
-  --md-sys-color-on-background: #191B25;
-  --md-sys-color-surface: #FBF8FF;
-  --md-sys-color-on-surface: #191B25;
-  --md-sys-color-surface-variant: #E0E1F3;
-  --md-sys-color-on-surface-variant: #444654;
-  --md-sys-color-surface-dim: #D9D9E7;
-  --md-sys-color-surface-bright: #FBF8FF;
-  --md-sys-color-surface-container-lowest: #FFFFFF;
-  --md-sys-color-surface-container-low: #F3F2FF;
-  --md-sys-color-surface-container: #EDEDFB;
-  --md-sys-color-surface-container-high: #E7E7F5;
-  --md-sys-color-surface-container-highest: #E1E1EF;
-  --md-sys-color-outline: #747685;
-  --md-sys-color-outline-variant: #C4C5D6;
-  --md-sys-color-shadow: #000000;
-  --md-sys-color-scrim: #000000;
-  --md-sys-color-inverse-surface: #2E303A;
-  --md-sys-color-inverse-on-surface: #F0EFFE;
-  --md-sys-color-inverse-primary: #B8C4FF;
-  --md-sys-color-surface-tint: #004AF2;
+  /* ---------- Cores de acento e semânticas (claro) ---------- */
+  --ui-color-blue: #007AFF;
+  --ui-color-green: #34C759;
+  --ui-color-red: #FF3B30;
+  --ui-color-orange: #FF9500;
+  --ui-color-yellow: #FFCC00;
 
-  /* Paletas estendidas (MD3 não define sucesso/aviso). */
-  --md-sys-color-success: #006E1B;
-  --md-sys-color-on-success: #FFFFFF;
-  --md-sys-color-success-container: #71FF75;
-  --md-sys-color-on-success-container: #005312;
-  --md-sys-color-warning: #7E5700;
-  --md-sys-color-on-warning: #FFFFFF;
-  --md-sys-color-warning-container: #FFDEAC;
-  --md-sys-color-on-warning-container: #604100;
+  /* ---------- Neutros de sistema (claro) ---------- */
+  --ui-color-gray: #8E8E93;
+  --ui-color-gray2: #AEAEB2;
+  --ui-color-gray3: #C7C7CC;
+  --ui-color-gray4: #D1D1D6;
+  --ui-color-gray5: #E5E5EA;
+  --ui-color-gray6: #F2F2F7;
 
-  /* Elevação (box-shadow), forma e espaçamento — tokens MD3 fixos. */
-  --md-sys-elevation-0: none;
-  --md-sys-elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.30), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
-  --md-sys-elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.30), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
-  --md-sys-elevation-3: 0 1px 3px 0 rgba(0, 0, 0, 0.30), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
-  --md-sys-elevation-4: 0 2px 3px 0 rgba(0, 0, 0, 0.30), 0 6px 10px 4px rgba(0, 0, 0, 0.15);
-  --md-sys-elevation-5: 0 4px 4px 0 rgba(0, 0, 0, 0.30), 0 8px 12px 6px rgba(0, 0, 0, 0.15);
+  /* ---------- Texto (claro) ---------- */
+  --ui-color-label: #000000;
+  --ui-color-secondary-label: rgba(60, 60, 67, 0.6);
+  --ui-color-tertiary-label: rgba(60, 60, 67, 0.3);
+  --ui-color-placeholder: rgba(60, 60, 67, 0.3);
 
-  --md-sys-shape-corner-none: 0px;
-  --md-sys-shape-corner-extra-small: 4px;
-  --md-sys-shape-corner-small: 8px;
-  --md-sys-shape-corner-medium: 12px;
-  --md-sys-shape-corner-large: 16px;
-  --md-sys-shape-corner-extra-large: 28px;
-  --md-sys-shape-corner-full: 999px;
+  /* ---------- Fundos (claro) ---------- */
+  --ui-color-background: #FFFFFF;
+  --ui-color-secondary-background: #F2F2F7;
+  --ui-color-tertiary-background: #FFFFFF;
+  --ui-color-grouped-background: #F2F2F7;
+  --ui-color-secondary-grouped-background: #FFFFFF;
 
-  --md-sys-spacing-1: 4px;
-  --md-sys-spacing-2: 8px;
-  --md-sys-spacing-3: 12px;
-  --md-sys-spacing-4: 16px;
-  --md-sys-spacing-5: 20px;
-  --md-sys-spacing-6: 24px;
-  --md-sys-spacing-8: 32px;
-  --md-sys-spacing-10: 40px;
+  /* ---------- Separadores e preenchimentos (claro) ---------- */
+  --ui-color-separator: rgba(60, 60, 67, 0.29);
+  --ui-color-opaque-separator: #C6C6C8;
+  --ui-color-fill: rgba(120, 120, 128, 0.20);
+  --ui-color-secondary-fill: rgba(120, 120, 128, 0.16);
 
-  --md-sys-state-hover-opacity: 0.08;
-  --md-sys-state-focus-opacity: 0.10;
-  --md-sys-state-pressed-opacity: 0.10;
+  /* Texto sobre um preenchimento de acento (botão filled) — branco nos dois modos */
+  --ui-color-on-tint: #FFFFFF;
+
+  /* "Material" translúcido da barra superior / tab bar (claro) */
+  --ui-material-bg: rgba(255, 255, 255, 0.72);
+  --ui-material-border: rgba(0, 0, 0, 0.08);
+
+  /* Tintas (15%) para chips/botões tinted — recalculam sozinhas no dark,
+     pois referenciam as cores de acento acima via var(). */
+  --ui-tint-blue: color-mix(in srgb, var(--ui-color-blue) 15%, transparent);
+  --ui-tint-green: color-mix(in srgb, var(--ui-color-green) 15%, transparent);
+  --ui-tint-red: color-mix(in srgb, var(--ui-color-red) 15%, transparent);
+  --ui-tint-orange: color-mix(in srgb, var(--ui-color-orange) 15%, transparent);
+  --ui-tint-gray: color-mix(in srgb, var(--ui-color-gray) 15%, transparent);
+
+  /* ---------- Forma ---------- */
+  --ui-radius-tag: 6px;      /* code, tags inline */
+  --ui-radius-control: 10px; /* campos, botões não-cápsula */
+  --ui-radius-card: 14px;    /* cards, listas agrupadas */
+  --ui-radius-full: 999px;   /* botões proeminentes, chips, switch */
+
+  /* ---------- Espaçamento ---------- */
+  --ui-spacing-1: 4px;
+  --ui-spacing-2: 8px;
+  --ui-spacing-3: 12px;
+  --ui-spacing-4: 16px;
+  --ui-spacing-5: 20px;
+  --ui-spacing-6: 24px;
+  --ui-spacing-8: 32px;
+  --ui-spacing-10: 40px;
+
+  /* ---------- Sombra ---------- */
+  /* HIG não empilha elevação como o MD3 — hierarquia vem de cor/separador,
+     sombra é só um leve destaque de profundidade. */
+  --ui-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --ui-shadow-floating: 0 -1px 8px rgba(0, 0, 0, 0.08);
+
+  --ui-state-hover-opacity: 0.06;
+  --ui-state-focus-opacity: 0.10;
+  --ui-state-pressed-opacity: 0.12;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-color-blue: #0A84FF;
+    --ui-color-green: #30D158;
+    --ui-color-red: #FF453A;
+    --ui-color-orange: #FF9F0A;
+    --ui-color-yellow: #FFD60A;
+
+    --ui-color-gray: #8E8E93;
+    --ui-color-gray2: #636366;
+    --ui-color-gray3: #48484A;
+    --ui-color-gray4: #3A3A3C;
+    --ui-color-gray5: #2C2C2E;
+    --ui-color-gray6: #1C1C1E;
+
+    --ui-color-label: #FFFFFF;
+    --ui-color-secondary-label: rgba(235, 235, 245, 0.6);
+    --ui-color-tertiary-label: rgba(235, 235, 245, 0.3);
+    --ui-color-placeholder: rgba(235, 235, 245, 0.3);
+
+    --ui-color-background: #000000;
+    --ui-color-secondary-background: #1C1C1E;
+    --ui-color-tertiary-background: #2C2C2E;
+    --ui-color-grouped-background: #000000;
+    --ui-color-secondary-grouped-background: #1C1C1E;
+
+    --ui-color-separator: rgba(84, 84, 88, 0.6);
+    --ui-color-opaque-separator: #38383A;
+    --ui-color-fill: rgba(120, 120, 128, 0.36);
+    --ui-color-secondary-fill: rgba(120, 120, 128, 0.32);
+
+    --ui-material-bg: rgba(28, 28, 30, 0.72);
+    --ui-material-border: rgba(255, 255, 255, 0.08);
+
+    --ui-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.3);
+    --ui-shadow-floating: 0 -1px 8px rgba(0, 0, 0, 0.4);
+  }
 }

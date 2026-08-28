@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: radcoringa
+          MARIADB_DATABASE: radcoringa_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      DB_NAME: radcoringa_test
+      DB_USER: root
+      DB_PASSWORD: radcoringa
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      SECRET_KEY: github-ci-test-key-not-for-production
+      DEBUG: "True"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instala uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "latest"
+
+      - name: Instala dependências de sistema (mysqlclient, cliente mariadb)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential libmariadb-dev pkg-config mariadb-client
+
+      - name: Instala dependências do projeto
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Cria banco de teste e importa schema do FreeRADIUS
+        run: |
+          mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --password="$DB_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS test_$DB_NAME;"
+          mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --password="$DB_PASSWORD" "test_$DB_NAME" < freeradius/schema.sql
+
+      - name: Testes Django
+        run: uv run python manage.py test coringa --keepdb
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instala uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "latest"
+
+      - name: Instala dependências de sistema (mysqlclient)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential libmariadb-dev pkg-config
+
+      - name: Instala dependências do projeto
+        run: uv sync --frozen
+
+      - name: bandit
+        run: uv run bandit -c pyproject.toml -r .
+
+      - name: pip-audit
+        run: |
+          uv export --frozen --no-hashes --no-emit-project -o requirements-audit.txt
+          uv run pip-audit -r requirements-audit.txt
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - name: django check --deploy
+        env:
+          DB_NAME: radcoringa_check
+          DB_USER: root
+          DB_PASSWORD: radcoringa
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          SECRET_KEY: github-ci-check-key-not-for-production
+          DEBUG: "False"
+          ALLOWED_HOSTS: localhost
+        run: uv run python manage.py check --deploy
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [test, security]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Normaliza nome do repositório (minúsculas, exigido pelo GHCR)
+        run: echo "IMAGE_REPO=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      - name: Login no GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configura Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Metadados da imagem web
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ env.IMAGE_REPO }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+
+      - name: Build/push imagem web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+
+      - name: Metadados da imagem freeradius
+        id: meta-freeradius
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ env.IMAGE_REPO }}/freeradius
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+
+      - name: Build/push imagem freeradius
+        uses: docker/build-push-action@v6
+        with:
+          context: ./freeradius
+          file: ./freeradius/Dockerfile
+          push: true
+          tags: ${{ steps.meta-freeradius.outputs.tags }}
+          labels: ${{ steps.meta-freeradius.outputs.labels }}

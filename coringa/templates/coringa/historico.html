@@ -3,14 +3,14 @@
 
 {% block content %}
 <div class="mb-4">
-    <h2 class="md-title-large">Histórico de Clientes <span class="md-chip md-chip--primary">{{ total }}</span></h2>
+    <h2 class="ui-title-1">Histórico de Clientes <span class="ui-chip ui-chip--primary">{{ total }}</span></h2>
 </div>
 
-<div class="md-card md-card--elevated">
+<div class="ui-card ui-card--elevated">
     <!-- Desktop -->
-    <div class="md-card__body md-card__body--flush hide-mobile">
-        <div class="md-table-wrapper">
-            <table class="md-table">
+    <div class="ui-card__body ui-card__body--flush hide-mobile">
+        <div class="ui-table-wrapper">
+            <table class="ui-table">
                 <thead>
                     <tr>
                         <th>Nome</th>
@@ -24,15 +24,15 @@
                         <td class="text-break">{{ cliente.nome }}</td>
                         <td>{{ cliente.data_expiracao }}</td>
                         <td>
-                            <span class="md-chip
-                                {% if cliente.status == 'ativo' %}md-chip--success
-                                {% elif cliente.status == 'inativo' or cliente.status == 'desativado' %}md-chip--error
-                                {% else %}md-chip--warning{% endif %}">{{ cliente.status }}</span>
+                            <span class="ui-chip
+                                {% if cliente.status == 'ativo' %}ui-chip--success
+                                {% elif cliente.status == 'inativo' or cliente.status == 'desativado' %}ui-chip--error
+                                {% else %}ui-chip--warning{% endif %}">{{ cliente.status }}</span>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="3" class="text-center text-muted" style="padding: var(--md-sys-spacing-8) 0;">Nenhum cliente cadastrado no histórico.</td>
+                        <td colspan="3" class="text-center text-muted" style="padding: var(--ui-spacing-8) 0;">Nenhum cliente cadastrado no histórico.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -41,49 +41,49 @@
     </div>
 
     <!-- Mobile View -->
-    <div class="md-card__body hide-desktop">
-        <div class="md-stack--sm">
+    <div class="ui-card__body hide-desktop">
+        <div class="ui-stack--sm">
             {% for cliente in clientes %}
-            <div class="md-card md-card--outlined">
-                <div class="md-card__body">
-                    <div class="md-flex md-flex-between md-flex-center gap-2 mb-2">
-                        <h6 class="md-title-small text-break">{{ cliente.nome }}</h6>
-                        <span class="md-chip
-                            {% if cliente.status == 'ativo' %}md-chip--success
-                            {% elif cliente.status == 'inativo' or cliente.status == 'desativado' %}md-chip--error
-                            {% else %}md-chip--warning{% endif %}">{{ cliente.status }}</span>
+            <div class="ui-card ui-card--outlined">
+                <div class="ui-card__body">
+                    <div class="ui-flex ui-flex-between ui-flex-center gap-2 mb-2">
+                        <h6 class="ui-subheadline text-break">{{ cliente.nome }}</h6>
+                        <span class="ui-chip
+                            {% if cliente.status == 'ativo' %}ui-chip--success
+                            {% elif cliente.status == 'inativo' or cliente.status == 'desativado' %}ui-chip--error
+                            {% else %}ui-chip--warning{% endif %}">{{ cliente.status }}</span>
                     </div>
-                    <p class="md-body-small text-muted mb-0"><strong>Expiração:</strong> {{ cliente.data_expiracao }}</p>
+                    <p class="ui-footnote text-muted mb-0"><strong>Expiração:</strong> {{ cliente.data_expiracao }}</p>
                 </div>
             </div>
             {% empty %}
-            <div class="text-center text-muted" style="padding: var(--md-sys-spacing-8) 0;">Nenhum cliente cadastrado no histórico.</div>
+            <div class="text-center text-muted" style="padding: var(--ui-spacing-8) 0;">Nenhum cliente cadastrado no histórico.</div>
             {% endfor %}
         </div>
     </div>
 
     {% if clientes.has_other_pages %}
-    <div class="md-card__footer md-flex md-flex-end">
+    <div class="ui-card__footer ui-flex ui-flex-end">
         <nav aria-label="Navegação de página">
-            <ul class="md-pagination">
+            <ul class="ui-pagination">
                 {% if clientes.has_previous %}
-                <li><a class="md-pagination__link" href="?page={{ clientes.previous_page_number }}">Anterior</a></li>
+                <li><a class="ui-pagination__link" href="?page={{ clientes.previous_page_number }}">Anterior</a></li>
                 {% else %}
-                <li><span class="md-pagination__link is-disabled">Anterior</span></li>
+                <li><span class="ui-pagination__link is-disabled">Anterior</span></li>
                 {% endif %}
 
                 {% for i in clientes.paginator.page_range %}
                     {% if clientes.number == i %}
-                    <li><span class="md-pagination__link is-active" aria-current="page">{{ i }}</span></li>
+                    <li><span class="ui-pagination__link is-active" aria-current="page">{{ i }}</span></li>
                     {% else %}
-                    <li><a class="md-pagination__link" href="?page={{ i }}">{{ i }}</a></li>
+                    <li><a class="ui-pagination__link" href="?page={{ i }}">{{ i }}</a></li>
                     {% endif %}
                 {% endfor %}
 
                 {% if clientes.has_next %}
-                <li><a class="md-pagination__link" href="?page={{ clientes.next_page_number }}">Próxima</a></li>
+                <li><a class="ui-pagination__link" href="?page={{ clientes.next_page_number }}">Próxima</a></li>
                 {% else %}
-                <li><span class="md-pagination__link is-disabled">Próxima</span></li>
+                <li><span class="ui-pagination__link is-disabled">Próxima</span></li>
                 {% endif %}
             </ul>
         </nav>

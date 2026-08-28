@@ -1,26 +1,35 @@
-<header class="md-top-app-bar">
-    <div class="md-top-app-bar__row">
-        <a class="md-top-app-bar__brand" href="/">RADCoringa</a>
+{% with current=request.resolver_match.url_name %}
+<header class="ui-top-bar">
+    <div class="ui-top-bar__row">
+        <a class="ui-top-bar__brand" href="/">RADCoringa</a>
 
-        <button type="button" class="md-icon-button md-top-app-bar__menu-btn"
-                data-md-nav-toggle aria-expanded="false" aria-controls="md-top-app-bar-nav"
-                aria-label="Abrir menu">
-            <span class="material-symbols-outlined">menu</span>
-        </button>
-
-        <nav class="md-top-app-bar__nav" id="md-top-app-bar-nav">
-            <a href="/" class="md-button md-button--text md-button--on-dark">
-                <span class="material-symbols-outlined">home</span> Início
-            </a>
-            <a href="{% url 'historico' %}" class="md-button md-button--text md-button--on-dark">
-                <span class="material-symbols-outlined">history</span> Histórico
-            </a>
-            <a href="{% url 'logs_aaa' %}" class="md-button md-button--text md-button--on-dark">
-                <span class="material-symbols-outlined">fact_check</span> Logs autenticação
-            </a>
-            <a href="/cadastro" class="md-button md-button--surface">
+        <nav class="ui-top-bar__nav" aria-label="Navegação principal">
+            <a href="/" class="ui-top-bar__link {% if current == 'home' %}is-active{% endif %}">Início</a>
+            <a href="{% url 'historico' %}" class="ui-top-bar__link {% if current == 'historico' %}is-active{% endif %}">Histórico</a>
+            <a href="{% url 'logs_aaa' %}" class="ui-top-bar__link {% if current == 'logs_aaa' %}is-active{% endif %}">Logs autenticação</a>
+            <a href="/cadastro" class="ui-button ui-button--filled">
                 <span class="material-symbols-outlined">add</span> Cadastrar novo
             </a>
         </nav>
     </div>
 </header>
+
+<nav class="ui-tab-bar" aria-label="Navegação principal">
+    <a href="/" class="ui-tab-bar__item {% if current == 'home' %}is-active{% endif %}">
+        <span class="material-symbols-outlined">home</span>
+        <span class="ui-tab-bar__label">Início</span>
+    </a>
+    <a href="{% url 'historico' %}" class="ui-tab-bar__item {% if current == 'historico' %}is-active{% endif %}">
+        <span class="material-symbols-outlined">history</span>
+        <span class="ui-tab-bar__label">Histórico</span>
+    </a>
+    <a href="{% url 'logs_aaa' %}" class="ui-tab-bar__item {% if current == 'logs_aaa' %}is-active{% endif %}">
+        <span class="material-symbols-outlined">fact_check</span>
+        <span class="ui-tab-bar__label">Logs</span>
+    </a>
+    <a href="/cadastro" class="ui-tab-bar__item {% if current == 'Cadastro' %}is-active{% endif %}">
+        <span class="material-symbols-outlined">add_circle</span>
+        <span class="ui-tab-bar__label">Cadastrar</span>
+    </a>
+</nav>
+{% endwith %}

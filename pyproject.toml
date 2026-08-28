@@ -5,13 +5,41 @@ description = "Implementação de um sistema de controle de autenticação AAA (
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "django>=6.0.4",
+    "django>=6.0.8,<6.1",
     "dotenv>=0.9.9",
     "gunicorn>=26.0.0",
     "mysqlclient>=2.2.8",
+    "whitenoise>=6.12.0",
+    # sqlparse é dependência transitiva do Django, mas fixamos aqui um
+    # mínimo explícito — 0.5.5 (o que o Django puxaria sozinho) tem CVEs
+    # conhecidos corrigidos só a partir da 0.6.0 (ver pip-audit).
+    "sqlparse>=0.6.0",
 ]
 
 [dependency-groups]
 dev = [
-    "materialyoucolor>=3.0.4",
+    "bandit>=1.9.4",
+    "pip-audit>=2.10.1",
+    "ruff>=0.16.4",
 ]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["coringa/migrations", ".uv-cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "SIM"]
+
+[tool.bandit]
+exclude_dirs = [".venv", ".uv-cache", "coringa/migrations", "coringa/tests.py", "staticfiles"]
+# B104: bind em todas as interfaces (esperado — roda atrás do Caddy/gunicorn).
+# B105: falso positivo em coringa/radsec.py — é o NOME da env var da senha da
+#   CA (RADSEC_CA_KEY_PASSWORD), não uma senha em texto plano.
+# B603/B607/B404: coringa/models.py e coringa/radsec.py chamam `docker`/
+#   `openssl` via subprocess sem shell=True (a forma segura), com argumentos
+#   montados pelo próprio código (não input externo) — inerente ao design do
+#   RadSec (emissão/revogação de certificado) e do reload automático do
+#   FreeRADIUS ao mudar a tabela `nas`.
+# B103: coringa/radsec.py deixa freeradius/certs/ em 0o755 de propósito, para
+#   o container do FreeRADIUS (processo separado) conseguir ler os certs.
+skips = ["B104", "B105", "B603", "B607", "B404", "B103"]

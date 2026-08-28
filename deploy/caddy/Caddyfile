@@ -1,0 +1,12 @@
+{
+	default_sni {$CADDY_HOST:localhost}
+}
+
+http://{$CADDY_HOST:localhost} {
+	redir https://{host}{uri} permanent
+}
+
+{$CADDY_HOST:localhost} {
+	tls internal
+	reverse_proxy web:8000
+}

@@ -1,0 +1,13 @@
+.venv
+.git
+.gitignore
+__pycache__
+*.pyc
+staticfiles
+db.sqlite3
+db.sqlite3-journal
+.env
+.python-version
+README.md
+freeradius
+mariadb_data

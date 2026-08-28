@@ -16,13 +16,10 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path
 
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    path('', include('coringa.urls'))
-]
+urlpatterns = [path("admin/", admin.site.urls), path("", include("coringa.urls"))]
 
-handler404 = 'coringa.views.error_404'
-handler403 = 'coringa.views.error_403'
-handler500 = 'coringa.views.error_500'
+handler404 = "coringa.views.error_404"
+handler403 = "coringa.views.error_403"
+handler500 = "coringa.views.error_500"
